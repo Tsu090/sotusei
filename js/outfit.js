@@ -1,6 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
 
-    const COORD_STORAGE_KEY = 'savedCoordinatesByCard';
     let selectedCoordCard = null;
 
     /* ==========================================
@@ -18,23 +17,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     /* ==========================================
-     * 2. お気に入りボタンの切り替え処理（.coord-card用）
+     * 2. お気に入りボタンの切り替え処理（.coord-card用 + DB更新）
      * ========================================== */
+    async function toggleFavoriteInDB(card, nextFavorite) {
+        const coordId = card?.dataset?.coordId;
+        if (!coordId) return;
+
+        const { error } = await supabaseClient
+            .from('coordinates')
+            .update({ is_favorite: nextFavorite })
+            .eq('id', coordId);
+
+        if (error) {
+            console.error('お気に入り更新エラー:', error);
+        }
+    }
+
     function bindFavoriteEvent(card) {
         const button = card?.querySelector('.favorite-btn');
         if (!button || button.dataset.favBound === 'true') return;
         button.dataset.favBound = 'true';
 
-        button.addEventListener('click', (e) => {
+        button.addEventListener('click', async (e) => {
             e.stopPropagation();
+
             const isFavorite = card.getAttribute('data-favorite') === 'true';
-            if (isFavorite) {
-                card.setAttribute('data-favorite', 'false');
-                card.classList.remove('favorited');
-            } else {
-                card.setAttribute('data-favorite', 'true');
-                card.classList.add('favorited');
-            }
+            const nextFavorite = !isFavorite;
+
+            card.setAttribute('data-favorite', String(nextFavorite));
+            card.dataset.favorite = String(nextFavorite);
+            card.classList.toggle('favorited', nextFavorite);
+
+            await toggleFavoriteInDB(card, nextFavorite);
         });
     }
 
@@ -119,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (openDrawerBtn && coordDrawer) {
         openDrawerBtn.addEventListener('click', () => {
-            selectedCoordCard = null; // 新規追加モードにする
+            selectedCoordCard = null;
             resetCoordBoard();
             coordDrawer.classList.add('is-open');
         });
@@ -278,8 +292,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const cardImg = card.querySelector('.image-wrapper img');
             if (!cardImg) return;
 
-            const imgSrc = cardImg.src;
-
             const slotMap = {
                 tops: '.coord-item-slot.item-top',
                 outer: '.coord-item-slot.item-outer',
@@ -294,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
             targetSlot.innerHTML = '';
 
             const selectedImg = document.createElement('img');
-            selectedImg.src = imgSrc;
+            selectedImg.src = cardImg.src;
             selectedImg.alt = 'selected item';
             selectedImg.dataset.imagePath = card.dataset.imagePath;
 
@@ -305,10 +317,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     /* ==========================================
-     * 10. Myコーデ一覧のカード管理・復元・新規作成
+     * 10. Myコーデ一覧のカード管理・DB読込・新規作成
      * ========================================== */
+    function getCardCoordData(card) {
+        if (!card?.dataset?.coordPaths) return null;
+        try {
+            return JSON.parse(card.dataset.coordPaths);
+        } catch {
+            return null;
+        }
+    }
+
     function restoreCoordBoard(savedCoord) {
         resetCoordBoard();
+        if (!savedCoord) return;
 
         const slotMap = {
             tops: '.coord-item-slot.item-top',
@@ -320,40 +342,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         Object.entries(slotMap).forEach(([category, selector]) => {
             const savedItem = savedCoord[category];
-            if (!savedItem) return;
+            if (!savedItem?.path) return;
 
             const slot = document.querySelector(selector);
             if (!slot) return;
 
             const img = document.createElement('img');
             img.alt = category;
-
-            if (savedItem.path) {
-                img.dataset.imagePath = savedItem.path;
-            }
-
-            img.src = savedItem.src || '';
+            img.dataset.imagePath = savedItem.path;
 
             slot.appendChild(img);
             slot.classList.add('has-item');
 
-            if (savedItem.path) {
-                supabaseClient.storage
-                    .from('clothing-images')
-                    .createSignedUrl(savedItem.path, 3600)
-                    .then(({ data, error }) => {
-                        if (!error && data?.signedUrl) {
-                            img.src = data.signedUrl;
-                        }
-                    })
-                    .catch(error => {
-                        console.error('画像の再取得エラー:', error);
-                    });
-            }
+            supabaseClient.storage
+                .from('clothing-images')
+                .createSignedUrl(savedItem.path, 3600)
+                .then(({ data, error }) => {
+                    if (!error && data?.signedUrl) {
+                        img.src = data.signedUrl;
+                    }
+                })
+                .catch(error => {
+                    console.error('画像の再取得エラー:', error);
+                });
         });
     }
 
     async function renderCoordCard(card, savedCoord) {
+        card.dataset.coordPaths = JSON.stringify(savedCoord || {});
+
         const oldPreview = card.querySelector('.saved-coordinate-preview');
         if (oldPreview) {
             oldPreview.remove();
@@ -371,23 +388,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ];
 
         for (const category of categories) {
-            const savedItem = savedCoord[category];
-            if (!savedItem) continue;
+            const savedItem = savedCoord?.[category];
+            if (!savedItem?.path) continue;
 
             const img = document.createElement('img');
             img.alt = category;
             preview.appendChild(img);
 
-            if (savedItem.path) {
-                const { data, error } = await supabaseClient.storage
-                    .from('clothing-images')
-                    .createSignedUrl(savedItem.path, 3600);
+            const { data, error } = await supabaseClient.storage
+                .from('clothing-images')
+                .createSignedUrl(savedItem.path, 3600);
 
-                if (!error && data?.signedUrl) {
-                    img.src = data.signedUrl;
-                }
-            } else if (savedItem.src) {
-                img.src = savedItem.src;
+            if (!error && data?.signedUrl) {
+                img.src = data.signedUrl;
             }
         }
 
@@ -411,15 +424,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             selectedCoordCard = card;
 
-            const cards = Array.from(document.querySelectorAll('.outfit-grid .coord-card'));
-            const cardIndex = cards.indexOf(card);
-
-            const savedData = JSON.parse(
-                localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-            );
-
-            if (cardIndex !== -1 && savedData[cardIndex]) {
-                restoreCoordBoard(savedData[cardIndex]);
+            const savedCoord = getCardCoordData(card);
+            if (savedCoord) {
+                restoreCoordBoard(savedCoord);
             } else {
                 resetCoordBoard();
             }
@@ -430,50 +437,29 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 0枚になっても新しく作れるカード生成関数
     function createNewCoordCard() {
         const outfitGrid = document.getElementById('outfitGrid') || document.querySelector('.outfit-grid');
         if (!outfitGrid) return null;
 
-        const template = outfitGrid.querySelector('.coord-card');
-        let card;
+        const card = document.createElement('div');
+        card.className = 'coord-card';
 
-        if (template) {
-            card = template.cloneNode(true);
-            card.removeAttribute('data-fav-bound');
-            card.removeAttribute('data-click-bound');
-            card.querySelectorAll('[data-fav-bound]').forEach(el => el.removeAttribute('data-fav-bound'));
+        const imageWrapper = document.createElement('div');
+        imageWrapper.className = 'image-wrapper';
 
-            const imageWrapper = card.querySelector('.image-wrapper');
-            if (imageWrapper) {
-                const oldImg = imageWrapper.querySelector('img');
-                if (oldImg) oldImg.remove();
-            }
-            const oldPreview = card.querySelector('.saved-coordinate-preview');
-            if (oldPreview) oldPreview.remove();
-        } else {
-            // カードが0枚でもゼロから作れるようにする
-            card = document.createElement('div');
-            card.className = 'coord-card';
+        const favoriteBtn = document.createElement('button');
+        favoriteBtn.type = 'button';
+        favoriteBtn.className = 'favorite-btn';
+        favoriteBtn.setAttribute('aria-label', 'お気に入り');
+        favoriteBtn.innerHTML = `
+            <svg class="heart-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        `;
 
-            const imageWrapper = document.createElement('div');
-            imageWrapper.className = 'image-wrapper';
+        card.appendChild(imageWrapper);
+        card.appendChild(favoriteBtn);
 
-            const favoriteBtn = document.createElement('button');
-            favoriteBtn.type = 'button';
-            favoriteBtn.className = 'favorite-btn';
-            favoriteBtn.setAttribute('aria-label', 'お気に入り');
-            favoriteBtn.innerHTML = `
-                <svg class="heart-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-                </svg>
-            `;
-
-            card.appendChild(imageWrapper);
-            card.appendChild(favoriteBtn);
-        }
-
-        card.classList.remove('hidden', 'favorited', 'has-saved-coordinate', 'is-selected');
         card.dataset.favorite = 'false';
         card.dataset.season = 'spring';
 
@@ -492,44 +478,70 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function restoreAddedCoordCards() {
-        const savedList = JSON.parse(
-            localStorage.getItem('savedCoordinateList') || '[]'
-        );
+    function rowToCoordObject(row) {
+        return {
+            tops: row.tops_path ? { path: row.tops_path } : null,
+            outer: row.outer_path ? { path: row.outer_path } : null,
+            bottoms: row.bottoms_path ? { path: row.bottoms_path } : null,
+            accessory: row.accessory_path ? { path: row.accessory_path } : null,
+            shoes: row.shoes_path ? { path: row.shoes_path } : null
+        };
+    }
 
-        for (const savedCoord of savedList) {
-            const card = createNewCoordCard();
-            if (card) {
-                await renderCoordCard(card, savedCoord);
+    async function loadCoordinatesFromDB() {
+        try {
+            const { data: userData, error: userError } =
+                await supabaseClient.auth.getUser();
+
+            if (userError || !userData.user) {
+                console.warn('ログイン情報が取得できません。');
+                updateCoordCount();
+                return;
             }
+
+            const { data, error } = await supabaseClient
+                .from('coordinates')
+                .select('*')
+                .eq('user_id', userData.user.id)
+                .order('created_at', { ascending: true });
+
+            if (error) {
+                console.error('コーデ一覧の取得エラー:', error);
+                updateCoordCount();
+                return;
+            }
+
+            const outfitGrid = document.getElementById('outfitGrid') || document.querySelector('.outfit-grid');
+            if (!outfitGrid) return;
+
+            outfitGrid.innerHTML = '';
+
+            for (const row of (data || [])) {
+                const card = createNewCoordCard();
+                if (!card) continue;
+
+                const isFav = Boolean(row.is_favorite);
+                card.dataset.coordId = row.id;
+                card.dataset.favorite = String(isFav);
+                card.setAttribute('data-favorite', String(isFav));
+                card.classList.toggle('favorited', isFav);
+
+                await renderCoordCard(card, rowToCoordObject(row));
+            }
+
+            updateCoordCount();
+
+        } catch (error) {
+            console.error('コーデ読み込み処理エラー:', error);
+            updateCoordCount();
         }
     }
 
-    function restoreSavedCoordinates() {
-        const savedData = JSON.parse(
-            localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-        );
-        const currentCards = document.querySelectorAll('.outfit-grid .coord-card');
-
-        currentCards.forEach((card, index) => {
-            if (savedData[index]) {
-                renderCoordCard(card, savedData[index]);
-            }
-        });
-    }
-
-    document.querySelectorAll('.outfit-grid .coord-card').forEach(card => {
-        bindCardClickEvent(card);
-    });
-
-    restoreSavedCoordinates();
-    restoreAddedCoordCards().then(() => {
-        updateCoordCount();
-    });
+    loadCoordinatesFromDB();
 
 
     /* ==========================================
-     * 11. コーデを保存して一覧に追加する
+     * 11. コーデをDBに保存して一覧に反映する
      * ========================================== */
     const saveButton = document.querySelector('.save-btn');
 
@@ -555,10 +567,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const img = document.querySelector(`${selector} img`);
                 if (!img) return;
 
-                currentCoord[category] = {
-                    path: img.dataset.imagePath || null,
-                    src: img.src
-                };
+                const imagePath = img.dataset.imagePath || null;
+                if (!imagePath) return;
+
+                currentCoord[category] = { path: imagePath };
             });
 
             const hasAnyItem = Object.values(currentCoord)
@@ -569,44 +581,69 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            if (selectedCoordCard) {
-                const cards = Array.from(
-                    document.querySelectorAll('.outfit-grid .coord-card')
-                );
-                const cardIndex = cards.indexOf(selectedCoordCard);
-                if (cardIndex === -1) return;
+            try {
+                const { data: userData, error: userError } =
+                    await supabaseClient.auth.getUser();
 
-                const savedData = JSON.parse(
-                    localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-                );
-                savedData[cardIndex] = currentCoord;
-                localStorage.setItem(COORD_STORAGE_KEY, JSON.stringify(savedData));
-
-                await renderCoordCard(selectedCoordCard, currentCoord);
-            } else {
-                const newCard = createNewCoordCard();
-                if (!newCard) {
-                    console.error('新しいコーデカードを作成できませんでした。');
-                    return;
+                if (userError || !userData.user) {
+                    throw new Error('ログイン情報を取得できません。');
                 }
 
-                const savedList = JSON.parse(
-                    localStorage.getItem('savedCoordinateList') || '[]'
-                );
-                savedList.push(currentCoord);
-                localStorage.setItem('savedCoordinateList', JSON.stringify(savedList));
+                const payload = {
+                    user_id: userData.user.id,
+                    tops_path: currentCoord.tops?.path || null,
+                    outer_path: currentCoord.outer?.path || null,
+                    bottoms_path: currentCoord.bottoms?.path || null,
+                    accessory_path: currentCoord.accessory?.path || null,
+                    shoes_path: currentCoord.shoes?.path || null
+                };
 
-                await renderCoordCard(newCard, currentCoord);
+                const existingId = selectedCoordCard?.dataset?.coordId;
+
+                if (existingId) {
+                    const { error: updateError } = await supabaseClient
+                        .from('coordinates')
+                        .update(payload)
+                        .eq('id', existingId);
+
+                    if (updateError) throw updateError;
+
+                    await renderCoordCard(selectedCoordCard, currentCoord);
+                } else {
+                    const { data: insertedRow, error: insertError } = await supabaseClient
+                        .from('coordinates')
+                        .insert(payload)
+                        .select()
+                        .single();
+
+                    if (insertError) throw insertError;
+
+                    const newCard = createNewCoordCard();
+                    if (!newCard) {
+                        throw new Error('新しいコーデカードを作成できませんでした。');
+                    }
+
+                    const isFav = Boolean(insertedRow?.is_favorite);
+                    newCard.dataset.coordId = insertedRow.id;
+                    newCard.dataset.favorite = String(isFav);
+                    newCard.setAttribute('data-favorite', String(isFav));
+                    newCard.classList.toggle('favorited', isFav);
+
+                    await renderCoordCard(newCard, currentCoord);
+                }
+
+                updateCoordCount();
+
+                if (coordDrawer) {
+                    coordDrawer.classList.remove('is-open');
+                }
+
+                resetCoordBoard();
+                selectedCoordCard = null;
+
+            } catch (error) {
+                console.error('コーデ保存エラー:', error);
             }
-
-            updateCoordCount();
-
-            if (coordDrawer) {
-                coordDrawer.classList.remove('is-open');
-            }
-
-            resetCoordBoard();
-            selectedCoordCard = null;
         });
     }
 
@@ -664,42 +701,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     /* ==========================================
-     * 13. コーデカードの単体削除・一括削除
+     * 13. コーデカードの単体削除・一括削除（DB連携）
      * ========================================== */
-    window.deleteCoordCard = function (card) {
+    window.deleteCoordCard = async function (card) {
         if (!card || !card.classList.contains('coord-card')) return;
 
-        const allCards = Array.from(document.querySelectorAll('.outfit-grid .coord-card'));
-        const deletedIndex = allCards.indexOf(card);
+        const coordId = card.dataset.coordId;
 
-        card.remove();
+        if (coordId) {
+            const { error } = await supabaseClient
+                .from('coordinates')
+                .delete()
+                .eq('id', coordId);
 
-        if (deletedIndex !== -1) {
-            const savedData = JSON.parse(
-                localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-            );
-            const nextSavedData = {};
-
-            Object.entries(savedData).forEach(([key, value]) => {
-                const idx = Number(key);
-                if (Number.isNaN(idx)) return;
-
-                if (idx < deletedIndex) {
-                    nextSavedData[idx] = value;
-                } else if (idx > deletedIndex) {
-                    nextSavedData[idx - 1] = value;
-                }
-            });
-
-            localStorage.setItem(COORD_STORAGE_KEY, JSON.stringify(nextSavedData));
+            if (error) {
+                console.error('DBからのコーデ削除エラー:', error);
+                return;
+            }
         }
 
+        card.remove();
         updateCoordCount();
     };
 
     const batchDeleteBtn = document.getElementById('batchDeleteBtn');
     if (batchDeleteBtn) {
-        batchDeleteBtn.addEventListener('click', () => {
+        batchDeleteBtn.addEventListener('click', async () => {
             const selectedCoordCards = Array.from(
                 document.querySelectorAll('.coord-card.is-selected')
             );
@@ -707,9 +734,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (selectedCoordCards.length === 0) return;
             if (!confirm('選択したコーデを削除しますか？')) return;
 
-            selectedCoordCards.forEach(card => {
-                window.deleteCoordCard(card);
-            });
+            for (const card of selectedCoordCards) {
+                await window.deleteCoordCard(card);
+            }
 
             if (typeof window.exitSelectMode === 'function') {
                 window.exitSelectMode();
