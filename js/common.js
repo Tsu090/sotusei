@@ -1075,3 +1075,54 @@ async function loadUserAvatar() {
 }
 
 loadUserAvatar();
+
+async function handleClothingImage(file) {
+    if (!file) return;
+
+    if (!file.type || !file.type.startsWith('image/')) {
+        alert('画像ファイルを選択してください。');
+        return;
+    }
+
+    const previewImage = document.getElementById('previewImage');
+    const bgOverlay = document.getElementById('bgRemovingOverlay');
+    const detailModal = document.querySelector('.item-detail-modal-overlay');
+    const addItemModal = document.querySelector('.add-item-modal-overlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const addBtn = document.getElementById('addToClosetBtn');
+
+    // 一旦元の画像を表示してモーダルを開く
+    selectedClothingFile = file;
+    if (previewImage) {
+        previewImage.src = URL.createObjectURL(file);
+    }
+    if (addItemModal) {
+        addItemModal.classList.remove('is-active');
+    }
+    if (modalTitle) modalTitle.textContent = 'アイテムを追加';
+    if (detailModal) detailModal.classList.add('is-active');
+
+    // 背景透過処理を実行
+    if (typeof window.removeClothingBackground === 'function') {
+        if (bgOverlay) bgOverlay.style.display = 'flex';
+        if (addBtn) addBtn.disabled = true;
+
+        try {
+            const transparentBlob = await window.removeClothingBackground(file);
+            const fileNameBase = file.name.replace(/\.[^/.]+$/, '') || 'clothing';
+            const transparentFile = new File([transparentBlob], `${fileNameBase}.png`, {
+                type: 'image/png'
+            });
+
+            selectedClothingFile = transparentFile;
+            if (previewImage) {
+                previewImage.src = URL.createObjectURL(transparentFile);
+            }
+        } catch (err) {
+            console.error('背景透過エラー（元画像を維持します）:', err);
+        } finally {
+            if (bgOverlay) bgOverlay.style.display = 'none';
+            if (addBtn) addBtn.disabled = false;
+        }
+    }
+}

@@ -448,8 +448,11 @@
         <!-- メイン -->
         <div class="detail-modal-body">
             <!-- 左側 -->
-            <div class="item-image-preview">
+            <div class="item-image-preview" style="position: relative;">
                 <img src="https://via.placeholder.com/300x400" alt="選択したアイテム" id="previewImage">
+                <div id="bgRemovingOverlay" style="display: none; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.85); align-items: center; justify-content: center; flex-direction: column; gap: 8px; font-weight: bold;">
+                    <span>背景を透過中...</span>
+                </div>
             </div>
 
             <!-- 右側 -->
@@ -796,6 +799,19 @@
 </div>
 
 <input type="file" id="hiddenImageInput" accept="image/*" style="display: none;">
+
+<!-- 背景透過ライブラリ（@imgly/background-removal） -->
+<script type="module">
+    import { removeBackground } from 'https://esm.sh/@imgly/background-removal';
+
+    window.removeClothingBackground = async function (file) {
+        const blob = await removeBackground(file);
+        return blob;
+    };
+</script>
+
+<!-- Supabaseライブラリ本体 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- Supabaseライブラリ本体 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
