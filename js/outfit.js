@@ -732,7 +732,6 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             if (selectedCoordCards.length === 0) return;
-            if (!confirm('選択したコーデを削除しますか？')) return;
 
             for (const card of selectedCoordCards) {
                 await window.deleteCoordCard(card);
