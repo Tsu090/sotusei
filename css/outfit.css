@@ -139,8 +139,6 @@
     width: auto;
     height: 100%;
     aspect-ratio: 5 / 6;
-    background-color: #141414;
-    border: 1px solid #262626;
     border-radius: 6px;
     overflow: hidden;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -158,7 +156,7 @@
 .image-wrapper {
     width: 100%;
     height: 100%;
-    background-color: #0a0a0a;
+    background-color: #c5b9a9;
 }
 
 .image-wrapper img {
@@ -317,10 +315,10 @@
     gap: 8px;
     width: 200px;
     height: 320px;
-    background-color: #f8f9fa;
+    background-color: #dfd7c9;
     padding: 12px;
     border-radius: 14px;
-    border: 1px solid #e1e4e8;
+    border: 1px solid #dfd7c9;
     box-sizing: border-box;
 }
 
@@ -649,8 +647,8 @@ body.is-select-mode .batch-action-bar {
     gap: 5px;
     padding: 10px;
     box-sizing: border-box;
-    background: #f5f6f7;
-    border: 1px solid #dfe3e8;
+    background: #dfd7c9;
+    border: 1px solid #dfd7c9;
     border-radius: 12px;
 }
 
