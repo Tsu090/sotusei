@@ -625,3 +625,47 @@ body.is-select-mode .batch-action-bar {
     font-weight: 600;
     cursor: pointer;
 }
+
+/* 保存したコーデ画像の表示 11/30追加 */
+.coord-card.has-saved-coordinate {
+    position: relative;
+    overflow: hidden;
+}
+
+/* 元の文字や画像を隠す */
+.coord-card.has-saved-coordinate > :not(.favorite-btn):not(.saved-coordinate-preview) {
+    display: none;
+}
+
+
+/* 保存したコーデ画像の表示 */
+.saved-coordinate-preview {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 5px;
+    padding: 10px;
+    box-sizing: border-box;
+    background: #f5f6f7;
+    border: 1px solid #dfe3e8;
+    border-radius: 12px;
+}
+
+/* 服の画像 */
+.saved-coordinate-preview img {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+}
+
+/* シューズの画像だけ少し下に移動 */
+.saved-coordinate-preview img[alt="shoes"] {
+    transform: translateY(5px);
+}
