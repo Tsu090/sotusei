@@ -109,10 +109,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBtn = document.querySelector('.coord-close-btn');
 
     if (openDrawerBtn && coordDrawer) {
-        openDrawerBtn.addEventListener('click', () => {
-            resetCoordBoard();
-            coordDrawer.classList.add('is-open');
-        });
+       openDrawerBtn.addEventListener('click', () => {
+        selectedCoordCard = null; // 新規追加モードにする
+        resetCoordBoard();
+        coordDrawer.classList.add('is-open');
+});
     }
 
     if (closeBtn && coordDrawer) {
@@ -449,6 +450,75 @@ if (drawerGrid) {
         card.classList.add('has-saved-coordinate');
     }
 
+    // 新しいコーデカードを作成
+    function createNewCoordCard() {
+
+        const outfitGrid = document.getElementById('outfitGrid');
+        const template = outfitGrid?.querySelector('.coord-card');
+
+        if (!outfitGrid || !template) return null;
+
+        // 既存カードを複製してデザインを引き継ぐ
+        const card = template.cloneNode(true);
+
+        card.classList.remove('hidden', 'favorited', 'has-saved-coordinate');
+
+        card.dataset.favorite = 'false';
+        card.dataset.season = 'spring';
+
+        // 以前の画像を削除
+        const imageWrapper = card.querySelector('.image-wrapper');
+
+        if (imageWrapper) {
+            const oldImg = imageWrapper.querySelector('img');
+            if (oldImg) oldImg.remove();
+        }
+
+        // お気に入りボタンの初期化
+        const favoriteBtn = card.querySelector('.favorite-btn');
+
+        if (favoriteBtn) {
+
+            favoriteBtn.addEventListener('click', (e) => {
+
+                e.stopPropagation();
+
+                const isFavorite =
+                    card.dataset.favorite === 'true';
+
+                card.dataset.favorite = String(!isFavorite);
+
+                card.classList.toggle('favorited', !isFavorite);
+
+            });
+
+        }
+
+        // 一覧の一番最後に追加
+        outfitGrid.appendChild(card);
+
+        return card;
+    }
+
+
+    // 追加したコーデを再読み込み後に復元
+    async function restoreAddedCoordCards() {
+
+        const savedList = JSON.parse(
+            localStorage.getItem('savedCoordinateList') || '[]'
+        );
+
+        for (const savedCoord of savedList) {
+
+            const card = createNewCoordCard();
+
+            if (card) {
+                await renderCoordCard(card, savedCoord);
+            }
+
+        }
+    }
+
 
     // ページ読み込み時に保存済みコーデを表示
     function restoreSavedCoordinates() {
@@ -500,8 +570,9 @@ if (drawerGrid) {
 
     // 保存済みデータを初期表示
     restoreSavedCoordinates();
+    restoreAddedCoordCards();
     /* ==========================================
-    * 11. 選択したカードにコーデを保存する
+    * 11. コーデを保存して一覧に追加する
     * ========================================== */
 
     const saveButton = document.querySelector('.save-btn');
@@ -510,18 +581,13 @@ if (drawerGrid) {
 
         saveButton.addEventListener('click', async () => {
 
-            // 保存先が選択されていない場合は終了
-            if (!selectedCoordCard) return;
-
             // 5つのスペースから画像を取得
             const currentCoord = {
-
                 tops: null,
                 outer: null,
                 bottoms: null,
                 accessory: null,
                 shoes: null
-
             };
 
             const slotMap = {
@@ -545,33 +611,63 @@ if (drawerGrid) {
 
             });
 
-            // 全て空なら保存しない
+            // 何も選択されていなければ保存しない
             const hasAnyItem = Object.values(currentCoord)
                 .some(item => item !== null);
 
-            if (!hasAnyItem) return;
+            if (!hasAnyItem) {
+                console.log('服が選択されていません。');
+                return;
+            }
 
-            // クリックしたカードの番号を取得
-            const cardIndex = Array.from(coordCards)
-                .indexOf(selectedCoordCard);
+            // 既存カードを編集している場合
+            if (selectedCoordCard) {
 
-            if (cardIndex === -1) return;
+                const cards = Array.from(
+                    document.querySelectorAll('.coord-card')
+                );
 
-            // 保存データを取得
-            const savedData = JSON.parse(
-                localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-            );
+                const cardIndex = cards.indexOf(selectedCoordCard);
 
-            // クリックしたカードに保存
-            savedData[cardIndex] = currentCoord;
+                if (cardIndex === -1) return;
 
-            localStorage.setItem(
-                COORD_STORAGE_KEY,
-                JSON.stringify(savedData)
-            );
+                const savedData = JSON.parse(
+                    localStorage.getItem(COORD_STORAGE_KEY) || '{}'
+                );
 
-            // カードに画像を表示
-            await renderCoordCard(selectedCoordCard, currentCoord);
+                savedData[cardIndex] = currentCoord;
+
+                localStorage.setItem(
+                    COORD_STORAGE_KEY,
+                    JSON.stringify(savedData)
+                );
+
+                await renderCoordCard(selectedCoordCard, currentCoord);
+
+            } else {
+
+                // 新規コーデの場合
+                const newCard = createNewCoordCard();
+
+                if (!newCard) {
+                    console.error('新しいコーデカードを作成できませんでした。');
+                    return;
+                }
+
+                const savedList = JSON.parse(
+                    localStorage.getItem('savedCoordinateList') || '[]'
+                );
+
+                savedList.push(currentCoord);
+
+                localStorage.setItem(
+                    'savedCoordinateList',
+                    JSON.stringify(savedList)
+                );
+
+                await renderCoordCard(newCard, currentCoord);
+
+            }
 
             console.log('コーデを保存しました！');
 
