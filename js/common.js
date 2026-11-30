@@ -132,7 +132,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.addEventListener('touchstart', (e) => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
         if (!card) return;
-        if (e.target.closest('.brand-logo')) return; 
+        if (e.target.closest('.brand-logo')) return;
+        if (card.classList.contains('coord-card') || card.closest('.coord-drawer .item-drawer')) return;
         if (isSelectMode) return;
         
         const touch = e.touches[0];
@@ -143,10 +144,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 600);
     }, { passive: true });
 
-    document.addEventListener('touchmove', () => clearTimeout(pressTimer), { passive: true });
-    document.addEventListener('touchend', () => clearTimeout(pressTimer));
-    document.addEventListener('touchcancel', () => clearTimeout(pressTimer));
-
     // PC用：右クリック検知 (contextmenu)
     document.addEventListener('contextmenu', (e) => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
@@ -155,6 +152,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
         if (e.target.closest('.brand-logo')) return;
+        if (card.classList.contains('coord-card') || card.closest('.coord-drawer .item-drawer')) {
+            hideContextMenu();
+            return;
+        }
 
         e.preventDefault();
         targetCard = card;
@@ -313,7 +314,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function hideContextMenu() {
-        if (!customContextMenu) return;
+        if (targetCard) {
+            targetCard.classList.remove('is-selected');
+        }
+        if (!customContextMenu) {
+            targetCard = null;
+            return;
+        }
         customContextMenu.classList.remove('is-active');
         targetCard = null;
     }
@@ -1001,3 +1008,83 @@ async function loadUserAvatar() {
 }
 
 loadUserAvatar();
+
+async function handleClothingImage(file) {
+    if (!file) return;
+
+    if (!file.type || !file.type.startsWith('image/')) {
+        alert('画像ファイルを選択してください。');
+        return;
+    }
+
+    const previewImage = document.getElementById('previewImage');
+    const bgOverlay = document.getElementById('bgRemovingOverlay');
+    const detailModal = document.querySelector('.item-detail-modal-overlay');
+    const addItemModal = document.querySelector('.add-item-modal-overlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const addBtn = document.getElementById('addToClosetBtn');
+
+    // 一旦元の画像を表示してモーダルを開く
+    selectedClothingFile = file;
+    if (previewImage) {
+        previewImage.src = URL.createObjectURL(file);
+    }
+    if (addItemModal) {
+        addItemModal.classList.remove('is-active');
+    }
+    if (modalTitle) modalTitle.textContent = 'アイテムを追加';
+    if (detailModal) detailModal.classList.add('is-active');
+
+    // 背景透過処理を実行
+    if (typeof window.removeClothingBackground === 'function') {
+        if (bgOverlay) bgOverlay.style.display = 'flex';
+        if (addBtn) addBtn.disabled = true;
+
+        try {
+            const transparentBlob = await window.removeClothingBackground(file);
+            const fileNameBase = file.name.replace(/\.[^/.]+$/, '') || 'clothing';
+            const transparentFile = new File([transparentBlob], `${fileNameBase}.png`, {
+                type: 'image/png'
+            });
+
+            selectedClothingFile = transparentFile;
+            if (previewImage) {
+                previewImage.src = URL.createObjectURL(transparentFile);
+            }
+        } catch (err) {
+            console.error('背景透過エラー（元画像を維持します）:', err);
+        } finally {
+            if (bgOverlay) bgOverlay.style.display = 'none';
+            if (addBtn) addBtn.disabled = false;
+        }
+    }
+}
+
+// ======================================
+// ログイン状態に応じたUI切り替え（ドロワー・プロフィール）
+// ======================================
+async function updateAuthUI() {
+    const isLoggedIn = await checkLogin();
+
+    const loggedInView = document.getElementById("loggedInDrawerView");
+    const guestView = document.getElementById("guestDrawerView");
+    const logoutBtns = document.querySelectorAll(".logout-btn");
+
+    if (isLoggedIn) {
+        if (loggedInView) loggedInView.style.display = "block";
+        if (guestView) guestView.style.display = "none";
+        logoutBtns.forEach(btn => btn.style.display = "");
+
+        await loadUserProfile();
+        await loadUserAvatar();
+    } else {
+        if (loggedInView) loggedInView.style.display = "none";
+        if (guestView) guestView.style.display = "block";
+        // 未ログイン時はサイドバー等のログアウトボタンも非表示にする
+        logoutBtns.forEach(btn => btn.style.display = "none");
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    updateAuthUI();
+});
