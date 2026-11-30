@@ -117,52 +117,94 @@
                 </button>
                 <div class="drawer-overlay" id="drawerOverlay"></div> <!-- 背景をクリックしたら閉じる -->
                 <div class="profile-drawer" id="profileDrawer">
-                    <div class="drawer-box drawer-profile">
-                        <div class="avatar-wrapper">
-                            <svg class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
+                    <!-- ▼ ログイン中のみ表示するエリア -->
+                    <div id="loggedInDrawerView">
+                        <div class="drawer-box drawer-profile">
+                            <div class="avatar-wrapper">
+                                <svg class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                                <img src="" alt="User Profile" class="avatar-img">
+                            </div>
+                            <div class="profile-info">
+                                <div class="name-header">
+                                    <h3 class="user-name" data-user-name>MODEX User</h3>
+                                </div>
+                                <p class="user-email" data-user-email>user@ezamle.com</p>
+                            </div>
+                        </div>
 
-                            <img src="" alt="User Profile" class="avatar-img" id="userAvatarImg">
-                        </div>
-                        <div class="profile-info">
-                            <div class="name-header">
-                                <h3 class="user-name">MODEX User</h3>
+                        <div class="drawer-box drawer-stats">
+                            <h4 class="box-title">Your Closet Stats</h4>
+                            <div class="stats-container">
+                                <div class="stat-item">
+                                    <div class="stat-circle">
+                                        <span class="stat-number">24</span>
+                                    </div>
+                                    <span class="stat-label">items</span>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-circle">
+                                        <span class="stat-number">6</span>
+                                    </div>
+                                    <span class="stat-label">favorites</span>
+                                </div>
                             </div>
-                            <p class="user-email">user@ezamle.com</p>
+                        </div>
+
+                        <div class="drawer-box drawer-menu">
+                            <a href="index1.html" class="drawer-menu-item">
+                                <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                <span class="menu-text">Account Settings</span>
+                            </a>
+                            <a href="new-password.html" class="drawer-menu-item">
+                                <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                <span class="menu-text">Change Password</span>
+                            </a>
+                            <button type="button" class="drawer-menu-item logout-btn">
+                                <svg class="menu-icon logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                                <span class="menu-text">Logout</span>
+                            </button>
                         </div>
                     </div>
-                    <div class="drawer-box drawer-stats">
-                        <h4 class="box-title">Your Closet Stats</h4>
-                        <div class="stats-container">
-                            <div class="stat-item">
-                                <div class="stat-circle">
-                                    <span class="stat-number">24</span>
-                                </div>
-                                <span class="stat-label">items</span>
+
+                    <!-- ▼ 未ログイン時のみ表示するエリア -->
+                    <div id="guestDrawerView" style="display: none;">
+                        <div class="drawer-box drawer-profile">
+                            <div class="avatar-wrapper">
+                                <svg class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
                             </div>
-                            <div class="stat-item">
-                                <div class="stat-circle">
-                                    <span class="stat-number">6</span>
+                            <div class="profile-info">
+                                <div class="name-header">
+                                    <h3 class="user-name">ゲストユーザー</h3>
                                 </div>
-                                <span class="stat-label">favorites</span>
+                                <p class="user-email">ログインしてください</p>
                             </div>
                         </div>
-                    </div>
-                    <div class="drawer-box drawer-menu">
-                        <a href="index1.html" class="drawer-menu-item">
-                            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-                            <span class="menu-text">Account Settings</span>
-                        </a>
-                        <a href="new-password.html" class="drawer-menu-item">
-                            <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                            <span class="menu-text">Change Password</span>
-                        </a>
-                        <button type="button" class="drawer-menu-item logout-btn">
-                            <svg class="menu-icon logout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                            <span class="menu-text">Logout</span>
-                        </button>
+
+                        <div class="drawer-box drawer-menu">
+                            <a href="login.html" class="drawer-menu-item">
+                                <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                                    <polyline points="10 17 15 12 10 7"></polyline>
+                                    <line x1="15" y1="12" x2="3" y2="12"></line>
+                                </svg>
+                                <span class="menu-text">ログイン</span>
+                            </a>
+                            <a href="new-login.html" class="drawer-menu-item">
+                                <svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="8.5" cy="7" r="4"></circle>
+                                    <line x1="20" y1="8" x2="20" y2="14"></line>
+                                    <line x1="23" y1="11" x2="17" y2="11"></line>
+                                </svg>
+                                <span class="menu-text">新規登録</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -181,7 +223,7 @@
                             <option value="bottoms">ボトムス</option>
                         </select>
                     </div>
-                    <span class="item-count your-toolbar-class">8 items</span>
+                    <span class="item-count your-toolbar-class">0 items</span>
                     <button class="add-item-trigger your-toolbar-class" id="openModalBtn" aria-label="服を追加する">
                         <span class="add-item-text">服を追加する</span>
                         <span class="add-item-icon">
@@ -245,7 +287,7 @@
                             <option value="bottoms">ボトムス</option>
                         </select>
                     </div>
-                        <span class="item-count your-toolbar-class">6 items</span>
+                        <span class="item-count your-toolbar-class">0 items</span>
                 </div>
                 <div class="closet-grid" id="favoritesGrid">
                     <!-- カード要素 (data-category と data-favorite を持たせる) -->

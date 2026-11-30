@@ -1126,3 +1126,32 @@ async function handleClothingImage(file) {
         }
     }
 }
+
+// ======================================
+// ログイン状態に応じたUI切り替え（ドロワー・プロフィール）
+// ======================================
+async function updateAuthUI() {
+    const isLoggedIn = await checkLogin();
+
+    const loggedInView = document.getElementById("loggedInDrawerView");
+    const guestView = document.getElementById("guestDrawerView");
+    const logoutBtns = document.querySelectorAll(".logout-btn");
+
+    if (isLoggedIn) {
+        if (loggedInView) loggedInView.style.display = "block";
+        if (guestView) guestView.style.display = "none";
+        logoutBtns.forEach(btn => btn.style.display = "");
+
+        await loadUserProfile();
+        await loadUserAvatar();
+    } else {
+        if (loggedInView) loggedInView.style.display = "none";
+        if (guestView) guestView.style.display = "block";
+        // 未ログイン時はサイドバー等のログアウトボタンも非表示にする
+        logoutBtns.forEach(btn => btn.style.display = "none");
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    updateAuthUI();
+});

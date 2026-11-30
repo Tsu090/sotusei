@@ -285,8 +285,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (error) {
 
-            console.error('服の取得エラー:', error);
-            alert('服の読み込みに失敗しました。\n' + error.message);
+            // console.error('服の取得エラー:', error);
+            // alert('服の読み込みに失敗しました。\n' + error.message);
 
         }
     }window.loadClothingItems = loadClothingItems;
