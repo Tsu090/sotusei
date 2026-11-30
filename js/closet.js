@@ -450,3 +450,87 @@ document.addEventListener('DOMContentLoaded', () => {
     window.loadClothingItems = loadClothingItems;
 
 });
+
+document.addEventListener('DOMContentLoaded', () => {
+    const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+
+    if (batchDeleteBtn) {
+        batchDeleteBtn.addEventListener('click', async () => {
+            const selectedCards = Array.from(
+                document.querySelectorAll('.item-card.is-selected[data-item-id]')
+            );
+
+            if (selectedCards.length === 0) {
+                alert('削除するアイテムが選択されていません');
+                return;
+            }
+
+            if (!confirm('選択した服を削除しますか？')) return;
+
+            batchDeleteBtn.disabled = true;
+
+            try {
+                // 重複したIDを除外
+                const items = [
+                    ...new Map(
+                        selectedCards.map(card => [
+                            card.dataset.itemId,
+                            card.dataset.imagePath
+                        ])
+                    )
+                ];
+
+                const ids = items.map(item => item[0]);
+                const imagePaths = items.map(item => item[1]);
+
+                // データベースから削除
+                const { error: deleteError } = await supabaseClient
+                    .from('clothing_items')
+                    .delete()
+                    .in('id', ids);
+
+                if (deleteError) throw deleteError;
+
+                // Storageから画像を削除
+                const validPaths = imagePaths.filter(path => path);
+
+                if (validPaths.length > 0) {
+                    const { error: storageError } = await supabaseClient
+                        .storage
+                        .from('clothing-images')
+                        .remove(validPaths);
+
+                    if (storageError) {
+                        console.error('画像削除エラー:', storageError);
+                        alert('服のデータは削除しましたが、画像の削除に失敗しました。');
+                    }
+                }
+
+                // 一覧を再読み込み
+                if (typeof window.loadClothingItems === 'function') {
+                    await window.loadClothingItems();
+                }
+
+                // 選択モード解除・選択状態のクリア（共通ボタンがあればクリック、なければクラス解除）
+                const batchCancelBtn = document.getElementById('batchCancelBtn');
+                if (batchCancelBtn) {
+                    batchCancelBtn.click();
+                } else {
+                    document.body.classList.remove('is-select-mode');
+                    document.querySelectorAll('.is-selected').forEach(card => {
+                        card.classList.remove('is-selected');
+                    });
+                }
+
+                alert('選択した服を削除しました！');
+
+            } catch (error) {
+                console.error('服の削除エラー:', error);
+                alert('削除に失敗しました。\n' + error.message);
+
+            } finally {
+                batchDeleteBtn.disabled = false;
+            }
+        });
+    }
+});

@@ -121,37 +121,38 @@
 .outfit-grid {
     grid-row: 2 / 4;
     display: grid;
-    grid-template-rows: repeat(2, 1fr);
+    /* 画面の高さに応じて可変にしつつ、下限と上限をつける */
+    grid-template-rows: repeat(2, clamp(200px, 24vh, 340px));
     grid-auto-flow: column;
     grid-auto-columns: max-content;
+    justify-content: start;
+    align-content: start;
+    align-items: start;
     gap: 16px;
     height: 100%;
-    overflow-y: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
     padding-bottom: 6px;
 }
 
 .outfit-grid .coord-card {
-    height: 100%; 
+    width: auto;
+    height: 100%;
     aspect-ratio: 5 / 6;
-    background-color: #141414; /*写真が読み込まれてないときの保険*/
-    border: 1px solid #262626; /*写真が読み込まれてないときの保険*/
+    background-color: #141414;
+    border: 1px solid #262626;
     border-radius: 6px;
     overflow: hidden;
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     cursor: pointer;
 }
 
-.outfit-grid::-webkit-scrollbar {
-    height: 6px; /*スクロールバーの高さ*/
-}
-
-.outfit-grid::-webkit-scrollbar-track {
-    background: #c5b9a9; /*バーの背景色*/
-}
-
-.outfit-grid::-webkit-scrollbar-thumb {
-    background: #3b3b3b; /*中のバーの色*/
-    border-radius: 3px;
+/* 広い画面ではさらに少し大きくしたい場合 */
+@media (min-width: 1280px) {
+    .outfit-grid {
+        grid-template-rows: repeat(2, clamp(240px, 26vh, 380px));
+        gap: 20px;
+    }
 }
 
 .image-wrapper {

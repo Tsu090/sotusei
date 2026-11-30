@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
         if (!card) return;
         if (e.target.closest('.brand-logo')) return;
-        if (card.classList.contains('coord-card') || card.closest('.coord-drawer .item-drawer')) return;
+        if (card.closest('.coord-drawer .item-drawer')) return;
         if (isSelectMode) return;
 
         const touch = e.touches[0];
@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
         if (e.target.closest('.brand-logo')) return;
-        if (card.classList.contains('coord-card') || card.closest('.coord-drawer .item-drawer')) {
+        if (card.closest('.coord-drawer .item-drawer')) {
             hideContextMenu();
             return;
         }
@@ -256,10 +256,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         targetCard = null;
     }
 
-    // カスタムメニュー内の「編集」ボタン（※ 削除処理は各ページ側へ分離）
+// カスタムメニュー内の「編集」「削除」ボタン
     if (customContextMenu) {
         const editBtn = customContextMenu.querySelector('.edit-btn');
+        const deleteBtn = customContextMenu.querySelector('.delete-btn');
 
+        if (deleteBtn) {
+            deleteBtn.addEventListener('click', () => {
+                if (!targetCard) {
+                    hideContextMenu();
+                    return;
+                }
+
+                // コーデカードの場合は outfit.js 側の削除関数があれば呼ぶ
+                if (targetCard.classList.contains('coord-card') && typeof window.deleteCoordCard === 'function') {
+                    window.deleteCoordCard(targetCard);
+                } else {
+                    targetCard.remove();
+                }
+
+                hideContextMenu();
+            });
+        }
         if (editBtn) {
             editBtn.addEventListener('click', () => {
                 if (!targetCard) {
@@ -308,6 +326,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 hideContextMenu();
             });
+            
         }
     }
 

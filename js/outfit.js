@@ -1,5 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
 
+    const COORD_STORAGE_KEY = 'savedCoordinatesByCard';
+    let selectedCoordCard = null;
+
     /* ==========================================
      * 1. コーデグリッドのホイール操作を横スクロールに変換
      * ========================================== */
@@ -17,13 +20,13 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ==========================================
      * 2. お気に入りボタンの切り替え処理（.coord-card用）
      * ========================================== */
-    const favoriteButtons = document.querySelectorAll('.coord-card .favorite-btn');
-    favoriteButtons.forEach(button => {
-        button.addEventListener('click', (e) => {
-            e.stopPropagation(); 
-            const card = button.closest('.coord-card');
-            if (!card) return;
+    function bindFavoriteEvent(card) {
+        const button = card?.querySelector('.favorite-btn');
+        if (!button || button.dataset.favBound === 'true') return;
+        button.dataset.favBound = 'true';
 
+        button.addEventListener('click', (e) => {
+            e.stopPropagation();
             const isFavorite = card.getAttribute('data-favorite') === 'true';
             if (isFavorite) {
                 card.setAttribute('data-favorite', 'false');
@@ -33,20 +36,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 card.classList.add('favorited');
             }
         });
+    }
+
+    document.querySelectorAll('.coord-card').forEach(card => {
+        bindFavoriteEvent(card);
     });
 
 
     /* ==========================================
      * 3. Myコーデ専用のシーズン＆お気に入りフィルター
      * ========================================== */
-    const outfitFilter = document.querySelector('.outfit-title-filter select'); 
-    const coordCards = document.querySelectorAll('.coord-card');
+    const outfitFilter = document.querySelector('.outfit-title-filter select');
 
-    if (outfitFilter && coordCards.length > 0) {
+    if (outfitFilter) {
         const applyOutfitFilter = () => {
-            const filterType = outfitFilter.value; 
+            const filterType = outfitFilter.value;
+            const currentCards = document.querySelectorAll('.coord-card');
 
-            coordCards.forEach(card => {
+            currentCards.forEach(card => {
                 const isFavorite = card.getAttribute('data-favorite') === 'true';
                 const season = card.getAttribute('data-season');
 
@@ -61,14 +68,16 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         outfitFilter.addEventListener('change', applyOutfitFilter);
-        applyOutfitFilter(); // 初期表示時
+        applyOutfitFilter();
     }
 
 
     /* ==========================================
      * 4. コーデ編集ドロアー内の「服のフィルター」
      * ========================================== */
-    initCategoryFilter('drawerCategoryFilter', '#drawerGrid .item-card', 'all');
+    if (typeof initCategoryFilter === 'function') {
+        initCategoryFilter('drawerCategoryFilter', '#drawerGrid .item-card', 'all');
+    }
 
 
     /* ==========================================
@@ -76,7 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * ========================================== */
     const resetCoordBoard = () => {
         document.querySelectorAll('.coord-item-slot').forEach(slot => {
-            slot.innerHTML = ''; 
+            slot.innerHTML = '';
             slot.classList.remove('has-item');
         });
     };
@@ -85,8 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ==========================================
      * 6. モーダル・ドロアーの開閉およびリセット処理
      * ========================================== */
-    const coordModal = document.querySelector('.coord-detail-modal-overlay'); 
-    const cancelBtn = document.getElementById('coordModalCancelBtn'); 
+    const coordModal = document.querySelector('.coord-detail-modal-overlay');
+    const cancelBtn = document.getElementById('coordModalCancelBtn');
 
     if (cancelBtn && coordModal) {
         cancelBtn.addEventListener('click', () => {
@@ -109,11 +118,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBtn = document.querySelector('.coord-close-btn');
 
     if (openDrawerBtn && coordDrawer) {
-       openDrawerBtn.addEventListener('click', () => {
-        selectedCoordCard = null; // 新規追加モードにする
-        resetCoordBoard();
-        coordDrawer.classList.add('is-open');
-});
+        openDrawerBtn.addEventListener('click', () => {
+            selectedCoordCard = null; // 新規追加モードにする
+            resetCoordBoard();
+            coordDrawer.classList.add('is-open');
+        });
     }
 
     if (closeBtn && coordDrawer) {
@@ -147,10 +156,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // ==========================================
-    // クローゼットの服をコーデ画面に表示　　11/30追加　250まで
+    // クローゼットの服をコーデ画面に表示
     // ==========================================
-
-    // カテゴリーを統一する
     function convertCoordCategory(category) {
         const categoryMap = {
             'トップス': 'tops',
@@ -169,9 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return categoryMap[category?.trim()] || null;
     }
 
-    // Supabaseから服を取得
     async function loadCoordClothingItems() {
-
         try {
             const { data: userData, error: userError } =
                 await supabaseClient.auth.getUser();
@@ -188,13 +193,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (error) throw error;
 
+            if (!drawerGrid) return;
             drawerGrid.innerHTML = '';
 
             for (const item of data) {
-
                 const category = convertCoordCategory(item.category);
-
-                // 対応していないカテゴリーは表示しない
                 if (!category) continue;
 
                 const { data: imageData, error: imageError } =
@@ -208,7 +211,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     continue;
                 }
 
-                // 服カードを作成
                 const card = document.createElement('div');
                 card.className = 'item-card';
                 card.dataset.itemId = item.id;
@@ -240,24 +242,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 drawerGrid.appendChild(card);
             }
 
-            console.log('コーデ画面の服を取得しました！');
-
         } catch (error) {
             console.error('コーデ画面の服取得エラー:', error);
         }
     }
 
-    // 初回読み込み
     loadCoordClothingItems();
 
 
     /* ==========================================
-     * 8. ボード（スロット）をクリックしたら服が戻る（非表示になる）処理
+     * 8. ボード（スロット）をクリックしたら服が戻る処理
      * ========================================== */
     const itemSlots = document.querySelectorAll('.coord-item-slot');
     itemSlots.forEach(slot => {
         slot.addEventListener('click', () => {
-            slot.innerHTML = ''; 
+            slot.innerHTML = '';
             slot.classList.remove('has-item');
         });
     });
@@ -266,75 +265,49 @@ document.addEventListener('DOMContentLoaded', () => {
     /* ==========================================
      * 9. 服カードをクリックしたとき、対応するスロットに配置する処理
      * ========================================== */
-    
-/* ==========================================
- * 9. 服カードをクリックしたとき、対応するスロットに配置する処理
- * ========================================== */
+    if (drawerGrid) {
+        drawerGrid.addEventListener('click', (e) => {
+            if (e.target.closest('.favorite-btn')) {
+                return;
+            }
 
-if (drawerGrid) {
+            const card = e.target.closest('.item-card');
+            if (!card) return;
 
-    drawerGrid.addEventListener('click', (e) => {
+            const category = card.dataset.category;
+            const cardImg = card.querySelector('.image-wrapper img');
+            if (!cardImg) return;
 
-        // お気に入りボタンは除外
-        if (e.target.closest('.favorite-btn')) {
-            return;
-        }
+            const imgSrc = cardImg.src;
 
-        const card = e.target.closest('.item-card');
+            const slotMap = {
+                tops: '.coord-item-slot.item-top',
+                outer: '.coord-item-slot.item-outer',
+                bottoms: '.coord-item-slot.item-bottom',
+                accessory: '.coord-item-slot.item-accessory',
+                shoes: '.coord-item-slot.item-shoes'
+            };
 
-        if (!card) return;
+            const targetSlot = document.querySelector(slotMap[category]);
+            if (!targetSlot) return;
 
-        const category = card.dataset.category;
+            targetSlot.innerHTML = '';
 
-        const cardImg = card.querySelector('.image-wrapper img');
+            const selectedImg = document.createElement('img');
+            selectedImg.src = imgSrc;
+            selectedImg.alt = 'selected item';
+            selectedImg.dataset.imagePath = card.dataset.imagePath;
 
-        if (!cardImg) return;
-
-        const imgSrc = cardImg.src;
-
-        // カテゴリーに対応する固定スペースを取得
-        const slotMap = {
-            tops: '.coord-item-slot.item-top',
-            outer: '.coord-item-slot.item-outer',
-            bottoms: '.coord-item-slot.item-bottom',
-            accessory: '.coord-item-slot.item-accessory',
-            shoes: '.coord-item-slot.item-shoes'
-        };
-
-        const targetSlot = document.querySelector(slotMap[category]);
-
-        if (!targetSlot) return;
-
-        // 選択した服の画像を配置
-        targetSlot.innerHTML = '';
-
-        const selectedImg = document.createElement('img');
-        selectedImg.src = imgSrc;
-        selectedImg.alt = 'selected item';
-        selectedImg.dataset.imagePath = card.dataset.imagePath;
-
-        targetSlot.appendChild(selectedImg);
-
-        targetSlot.classList.add('has-item');
-
-    });
-
-}
+            targetSlot.appendChild(selectedImg);
+            targetSlot.classList.add('has-item');
+        });
+    }
 
 
     /* ==========================================
-     * 10. Myコーデ一覧のカードを押したら編集ドロアーを開く処理
+     * 10. Myコーデ一覧のカード管理・復元・新規作成
      * ========================================== */
-
-    // 現在編集中のカードを記録
-    let selectedCoordCard = null;
-
-    // カードごとの保存データ
-    const COORD_STORAGE_KEY = 'savedCoordinatesByCard';
-
-    // 保存した画像をボードに戻す
     function restoreCoordBoard(savedCoord) {
-
         resetCoordBoard();
 
         const slotMap = {
@@ -346,42 +319,32 @@ if (drawerGrid) {
         };
 
         Object.entries(slotMap).forEach(([category, selector]) => {
-
             const savedItem = savedCoord[category];
-
             if (!savedItem) return;
 
             const slot = document.querySelector(selector);
-
             if (!slot) return;
 
             const img = document.createElement('img');
-
             img.alt = category;
 
-            // 保存された画像パスを記録
             if (savedItem.path) {
                 img.dataset.imagePath = savedItem.path;
             }
 
-            // 保存されたURLを仮表示
             img.src = savedItem.src || '';
 
             slot.appendChild(img);
             slot.classList.add('has-item');
 
-            // Supabaseから新しい画像URLを取得
             if (savedItem.path) {
-
                 supabaseClient.storage
                     .from('clothing-images')
                     .createSignedUrl(savedItem.path, 3600)
                     .then(({ data, error }) => {
-
                         if (!error && data?.signedUrl) {
                             img.src = data.signedUrl;
                         }
-
                     })
                     .catch(error => {
                         console.error('画像の再取得エラー:', error);
@@ -390,13 +353,8 @@ if (drawerGrid) {
         });
     }
 
-
-    // 保存したコーデをカードに表示する
     async function renderCoordCard(card, savedCoord) {
-
-        // 古いプレビューを削除
         const oldPreview = card.querySelector('.saved-coordinate-preview');
-
         if (oldPreview) {
             oldPreview.remove();
         }
@@ -413,18 +371,14 @@ if (drawerGrid) {
         ];
 
         for (const category of categories) {
-
             const savedItem = savedCoord[category];
-
             if (!savedItem) continue;
 
             const img = document.createElement('img');
             img.alt = category;
-
             preview.appendChild(img);
 
             if (savedItem.path) {
-
                 const { data, error } = await supabaseClient.storage
                     .from('clothing-images')
                     .createSignedUrl(savedItem.path, 3600);
@@ -432,15 +386,12 @@ if (drawerGrid) {
                 if (!error && data?.signedUrl) {
                     img.src = data.signedUrl;
                 }
-
             } else if (savedItem.src) {
                 img.src = savedItem.src;
             }
         }
 
-        // お気に入りボタンより前に追加
         const favoriteBtn = card.querySelector('.favorite-btn');
-
         if (favoriteBtn) {
             card.insertBefore(preview, favoriteBtn);
         } else {
@@ -450,138 +401,140 @@ if (drawerGrid) {
         card.classList.add('has-saved-coordinate');
     }
 
-    // 新しいコーデカードを作成
-    function createNewCoordCard() {
-
-        const outfitGrid = document.getElementById('outfitGrid');
-        const template = outfitGrid?.querySelector('.coord-card');
-
-        if (!outfitGrid || !template) return null;
-
-        // 既存カードを複製してデザインを引き継ぐ
-        const card = template.cloneNode(true);
-
-        card.classList.remove('hidden', 'favorited', 'has-saved-coordinate');
-
-        card.dataset.favorite = 'false';
-        card.dataset.season = 'spring';
-
-        // 以前の画像を削除
-        const imageWrapper = card.querySelector('.image-wrapper');
-
-        if (imageWrapper) {
-            const oldImg = imageWrapper.querySelector('img');
-            if (oldImg) oldImg.remove();
-        }
-
-        // お気に入りボタンの初期化
-        const favoriteBtn = card.querySelector('.favorite-btn');
-
-        if (favoriteBtn) {
-
-            favoriteBtn.addEventListener('click', (e) => {
-
-                e.stopPropagation();
-
-                const isFavorite =
-                    card.dataset.favorite === 'true';
-
-                card.dataset.favorite = String(!isFavorite);
-
-                card.classList.toggle('favorited', !isFavorite);
-
-            });
-
-        }
-
-        // 一覧の一番最後に追加
-        outfitGrid.appendChild(card);
-
-        return card;
-    }
-
-
-    // 追加したコーデを再読み込み後に復元
-    async function restoreAddedCoordCards() {
-
-        const savedList = JSON.parse(
-            localStorage.getItem('savedCoordinateList') || '[]'
-        );
-
-        for (const savedCoord of savedList) {
-
-            const card = createNewCoordCard();
-
-            if (card) {
-                await renderCoordCard(card, savedCoord);
-            }
-
-        }
-    }
-
-
-    // ページ読み込み時に保存済みコーデを表示
-    function restoreSavedCoordinates() {
-
-        const savedData = JSON.parse(
-            localStorage.getItem(COORD_STORAGE_KEY) || '{}'
-        );
-
-        coordCards.forEach((card, index) => {
-
-            if (savedData[index]) {
-                renderCoordCard(card, savedData[index]);
-            }
-
-        });
-    }
-
-
-    // カードをクリックしたときの処理
-    coordCards.forEach((card, index) => {
+    function bindCardClickEvent(card) {
+        if (!card || card.dataset.clickBound === 'true') return;
+        card.dataset.clickBound = 'true';
 
         card.addEventListener('click', (e) => {
-
             if (e.target.closest('.favorite-btn')) return;
+            if (document.body.classList.contains('is-select-mode')) return;
 
-            // クリックしたカードを保存先として記録
             selectedCoordCard = card;
+
+            const cards = Array.from(document.querySelectorAll('.outfit-grid .coord-card'));
+            const cardIndex = cards.indexOf(card);
 
             const savedData = JSON.parse(
                 localStorage.getItem(COORD_STORAGE_KEY) || '{}'
             );
 
-            // 以前保存したコーデがあればボードに復元
-            if (savedData[index]) {
-                restoreCoordBoard(savedData[index]);
+            if (cardIndex !== -1 && savedData[cardIndex]) {
+                restoreCoordBoard(savedData[cardIndex]);
             } else {
                 resetCoordBoard();
             }
 
-            // 編集ドロアーを開く
             if (coordDrawer) {
                 coordDrawer.classList.add('is-open');
             }
-
         });
+    }
 
+    // 0枚になっても新しく作れるカード生成関数
+    function createNewCoordCard() {
+        const outfitGrid = document.getElementById('outfitGrid') || document.querySelector('.outfit-grid');
+        if (!outfitGrid) return null;
+
+        const template = outfitGrid.querySelector('.coord-card');
+        let card;
+
+        if (template) {
+            card = template.cloneNode(true);
+            card.removeAttribute('data-fav-bound');
+            card.removeAttribute('data-click-bound');
+            card.querySelectorAll('[data-fav-bound]').forEach(el => el.removeAttribute('data-fav-bound'));
+
+            const imageWrapper = card.querySelector('.image-wrapper');
+            if (imageWrapper) {
+                const oldImg = imageWrapper.querySelector('img');
+                if (oldImg) oldImg.remove();
+            }
+            const oldPreview = card.querySelector('.saved-coordinate-preview');
+            if (oldPreview) oldPreview.remove();
+        } else {
+            // カードが0枚でもゼロから作れるようにする
+            card = document.createElement('div');
+            card.className = 'coord-card';
+
+            const imageWrapper = document.createElement('div');
+            imageWrapper.className = 'image-wrapper';
+
+            const favoriteBtn = document.createElement('button');
+            favoriteBtn.type = 'button';
+            favoriteBtn.className = 'favorite-btn';
+            favoriteBtn.setAttribute('aria-label', 'お気に入り');
+            favoriteBtn.innerHTML = `
+                <svg class="heart-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+            `;
+
+            card.appendChild(imageWrapper);
+            card.appendChild(favoriteBtn);
+        }
+
+        card.classList.remove('hidden', 'favorited', 'has-saved-coordinate', 'is-selected');
+        card.dataset.favorite = 'false';
+        card.dataset.season = 'spring';
+
+        bindFavoriteEvent(card);
+        bindCardClickEvent(card);
+
+        outfitGrid.appendChild(card);
+        return card;
+    }
+
+    function updateCoordCount() {
+        const itemCountEl = document.querySelector('.outfit-section .item-count');
+        if (itemCountEl) {
+            const remainingCount = document.querySelectorAll('.outfit-grid .coord-card').length;
+            itemCountEl.textContent = `${remainingCount} items`;
+        }
+    }
+
+    async function restoreAddedCoordCards() {
+        const savedList = JSON.parse(
+            localStorage.getItem('savedCoordinateList') || '[]'
+        );
+
+        for (const savedCoord of savedList) {
+            const card = createNewCoordCard();
+            if (card) {
+                await renderCoordCard(card, savedCoord);
+            }
+        }
+    }
+
+    function restoreSavedCoordinates() {
+        const savedData = JSON.parse(
+            localStorage.getItem(COORD_STORAGE_KEY) || '{}'
+        );
+        const currentCards = document.querySelectorAll('.outfit-grid .coord-card');
+
+        currentCards.forEach((card, index) => {
+            if (savedData[index]) {
+                renderCoordCard(card, savedData[index]);
+            }
+        });
+    }
+
+    document.querySelectorAll('.outfit-grid .coord-card').forEach(card => {
+        bindCardClickEvent(card);
+    });
+
+    restoreSavedCoordinates();
+    restoreAddedCoordCards().then(() => {
+        updateCoordCount();
     });
 
 
-    // 保存済みデータを初期表示
-    restoreSavedCoordinates();
-    restoreAddedCoordCards();
     /* ==========================================
-    * 11. コーデを保存して一覧に追加する
-    * ========================================== */
-
+     * 11. コーデを保存して一覧に追加する
+     * ========================================== */
     const saveButton = document.querySelector('.save-btn');
 
     if (saveButton) {
-
         saveButton.addEventListener('click', async () => {
-
-            // 5つのスペースから画像を取得
             const currentCoord = {
                 tops: null,
                 outer: null,
@@ -599,19 +552,15 @@ if (drawerGrid) {
             };
 
             Object.entries(slotMap).forEach(([category, selector]) => {
-
                 const img = document.querySelector(`${selector} img`);
-
                 if (!img) return;
 
                 currentCoord[category] = {
                     path: img.dataset.imagePath || null,
                     src: img.src
                 };
-
             });
 
-            // 何も選択されていなければ保存しない
             const hasAnyItem = Object.values(currentCoord)
                 .some(item => item !== null);
 
@@ -620,35 +569,22 @@ if (drawerGrid) {
                 return;
             }
 
-            // 既存カードを編集している場合
             if (selectedCoordCard) {
-
                 const cards = Array.from(
-                    document.querySelectorAll('.coord-card')
+                    document.querySelectorAll('.outfit-grid .coord-card')
                 );
-
                 const cardIndex = cards.indexOf(selectedCoordCard);
-
                 if (cardIndex === -1) return;
 
                 const savedData = JSON.parse(
                     localStorage.getItem(COORD_STORAGE_KEY) || '{}'
                 );
-
                 savedData[cardIndex] = currentCoord;
-
-                localStorage.setItem(
-                    COORD_STORAGE_KEY,
-                    JSON.stringify(savedData)
-                );
+                localStorage.setItem(COORD_STORAGE_KEY, JSON.stringify(savedData));
 
                 await renderCoordCard(selectedCoordCard, currentCoord);
-
             } else {
-
-                // 新規コーデの場合
                 const newCard = createNewCoordCard();
-
                 if (!newCard) {
                     console.error('新しいコーデカードを作成できませんでした。');
                     return;
@@ -657,33 +593,25 @@ if (drawerGrid) {
                 const savedList = JSON.parse(
                     localStorage.getItem('savedCoordinateList') || '[]'
                 );
-
                 savedList.push(currentCoord);
-
-                localStorage.setItem(
-                    'savedCoordinateList',
-                    JSON.stringify(savedList)
-                );
+                localStorage.setItem('savedCoordinateList', JSON.stringify(savedList));
 
                 await renderCoordCard(newCard, currentCoord);
-
             }
 
-            console.log('コーデを保存しました！');
+            updateCoordCount();
 
-            // ドロアーを閉じる
             if (coordDrawer) {
                 coordDrawer.classList.remove('is-open');
             }
 
             resetCoordBoard();
-
             selectedCoordCard = null;
-
         });
-
     }
-/* ==========================================
+
+
+    /* ==========================================
      * 12. スマホ向け：上にスライドしたときだけ服一覧を広げる
      * ========================================== */
     const drawerContent = document.querySelector('.coord-drawer-content');
@@ -707,7 +635,6 @@ if (drawerGrid) {
             if (!isDraggingDrawer || window.innerWidth > 600) return;
             currentDeltaY = e.touches[0].clientY - startY;
 
-            // 上に引くときだけプレビューの追従感を出す
             if (currentDeltaY < 0 && itemDrawer) {
                 const clampedDelta = Math.max(-100, currentDeltaY);
                 itemDrawer.style.transform = `translateY(${clampedDelta * 0.25}px)`;
@@ -722,19 +649,76 @@ if (drawerGrid) {
                 itemDrawer.style.transform = '';
             }
 
-            // 35px以上「上」にスライドしたときだけ開く
             if (currentDeltaY < -35) {
                 drawerContent.classList.add('is-expanded');
             } else if (currentDeltaY > 35) {
-                // 下にスライドしたら戻す
                 drawerContent.classList.remove('is-expanded');
             }
-            // ※ 35px未満の軽いタッチ・タップでは開閉しない（フィルター操作を邪魔しない）
 
             currentDeltaY = 0;
         };
 
         drawerHandle.addEventListener('touchend', finishDrawerDrag);
         drawerHandle.addEventListener('touchcancel', finishDrawerDrag);
+    }
+
+
+    /* ==========================================
+     * 13. コーデカードの単体削除・一括削除
+     * ========================================== */
+    window.deleteCoordCard = function (card) {
+        if (!card || !card.classList.contains('coord-card')) return;
+
+        const allCards = Array.from(document.querySelectorAll('.outfit-grid .coord-card'));
+        const deletedIndex = allCards.indexOf(card);
+
+        card.remove();
+
+        if (deletedIndex !== -1) {
+            const savedData = JSON.parse(
+                localStorage.getItem(COORD_STORAGE_KEY) || '{}'
+            );
+            const nextSavedData = {};
+
+            Object.entries(savedData).forEach(([key, value]) => {
+                const idx = Number(key);
+                if (Number.isNaN(idx)) return;
+
+                if (idx < deletedIndex) {
+                    nextSavedData[idx] = value;
+                } else if (idx > deletedIndex) {
+                    nextSavedData[idx - 1] = value;
+                }
+            });
+
+            localStorage.setItem(COORD_STORAGE_KEY, JSON.stringify(nextSavedData));
+        }
+
+        updateCoordCount();
+    };
+
+    const batchDeleteBtn = document.getElementById('batchDeleteBtn');
+    if (batchDeleteBtn) {
+        batchDeleteBtn.addEventListener('click', () => {
+            const selectedCoordCards = Array.from(
+                document.querySelectorAll('.coord-card.is-selected')
+            );
+
+            if (selectedCoordCards.length === 0) return;
+            if (!confirm('選択したコーデを削除しますか？')) return;
+
+            selectedCoordCards.forEach(card => {
+                window.deleteCoordCard(card);
+            });
+
+            if (typeof window.exitSelectMode === 'function') {
+                window.exitSelectMode();
+            } else {
+                document.body.classList.remove('is-select-mode');
+                document.querySelectorAll('.is-selected').forEach(card => {
+                    card.classList.remove('is-selected');
+                });
+            }
+        });
     }
 });
