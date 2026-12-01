@@ -526,3 +526,46 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+window.deleteClothingItemCard = async function (card) {
+    if (!card) return;
+
+    const itemId = card.dataset.itemId || card.getAttribute('data-id');
+    const imagePath = card.dataset.imagePath;
+
+    if (!itemId) {
+        card.remove();
+        return;
+    }
+
+    try {
+        // 1. データベース（clothing_items）から削除
+        const { error: deleteError } = await supabaseClient
+            .from('clothing_items')
+            .delete()
+            .eq('id', itemId);
+
+        if (deleteError) throw deleteError;
+
+        // 2. Storage（clothing-images）から画像を削除
+        if (imagePath) {
+            const { error: storageError } = await supabaseClient
+                .storage
+                .from('clothing-images')
+                .remove([imagePath]);
+
+            if (storageError) {
+                console.error('画像削除エラー:', storageError);
+            }
+        }
+
+        // 3. 一覧（クローゼット＆お気に入り＆件数）を再描画
+        if (typeof window.loadClothingItems === 'function') {
+            await window.loadClothingItems();
+        } else {
+            card.remove();
+        }
+
+    } catch (error) {
+        console.error('服の削除エラー:', error);
+    }
+};

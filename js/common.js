@@ -262,20 +262,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         const deleteBtn = customContextMenu.querySelector('.delete-btn');
 
         if (deleteBtn) {
-            deleteBtn.addEventListener('click', () => {
-                if (!targetCard) {
-                    hideContextMenu();
-                    return;
-                }
-
-                // コーデカードの場合は outfit.js 側の削除関数があれば呼ぶ
-                if (targetCard.classList.contains('coord-card') && typeof window.deleteCoordCard === 'function') {
-                    window.deleteCoordCard(targetCard);
-                } else {
-                    targetCard.remove();
-                }
-
+            deleteBtn.addEventListener('click', async () => {
+                const cardToDelete = targetCard;
                 hideContextMenu();
+
+                if (!cardToDelete) return;
+
+                if (cardToDelete.classList.contains('coord-card') && typeof window.deleteCoordCard === 'function') {
+                    await window.deleteCoordCard(cardToDelete);
+                } else if (cardToDelete.classList.contains('item-card') && typeof window.deleteClothingItemCard === 'function') {
+                    await window.deleteClothingItemCard(cardToDelete);
+                } else {
+                    cardToDelete.remove();
+                }
             });
         }
         if (editBtn) {
