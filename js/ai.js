@@ -1,3 +1,8 @@
+let currentWeatherState = {
+    temp: null,
+    code: 0
+};
+
 document.addEventListener('DOMContentLoaded', () => {
     const openLocationModalBtn = document.getElementById('openLocationModalBtn');
     const locationModal = document.getElementById('locationModal');
@@ -6,10 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalCityInput = document.getElementById('modalCityInput');
     const situationSelect = document.getElementById('situationSelect');
 
-    // 1. 初期表示（デフォルトで「東京都」の天気を取得）
     fetchWeatherByPrefecture("東京都");
 
-    // 2. 「東京都 📍 >」がクリックされたらモーダルを開く
     if (openLocationModalBtn && locationModal) {
         openLocationModalBtn.addEventListener('click', () => {
             locationModal.classList.add('is-active');
@@ -21,7 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. モーダルを閉じる処理
     const closeLocationModal = () => {
         if (locationModal) locationModal.classList.remove('is-active');
     };
@@ -33,13 +35,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4. 「変更する」ボタンが押されたとき
     if (modalSubmitBtn && modalCityInput) {
         modalSubmitBtn.addEventListener('click', () => {
             const prefName = modalCityInput.value.trim();
             if (prefName !== "") {
                 fetchWeatherByPrefecture(prefName);
-                closeLocationModal(); 
+                closeLocationModal();
             } else {
                 modalCityInput.style.borderColor = "#ef4444";
             }
@@ -50,31 +51,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 modalSubmitBtn.click();
             }
         });
-        
+
         modalCityInput.addEventListener('input', () => {
             modalCityInput.style.borderColor = "#d1d5db";
         });
     }
 
-    // 5. シチュエーションが変更されたときの処理（必要に応じて拡張できます）
     if (situationSelect) {
         situationSelect.addEventListener('change', (e) => {
             console.log(`選択されたシチュエーション: ${e.target.value}`);
-            // TODO: ここに選んだシーンに応じたAIコーデ切り替え処理などを繋げられます
         });
     }
 });
 
-// 都道府県名から天気を取得し、正式名称で表示する関数
 function fetchWeatherByPrefecture(rawInput) {
     const tempElement = document.getElementById('weatherTemp');
     const locationNameEl = document.getElementById('locationName');
-    
+
     if (tempElement) tempElement.textContent = '...';
 
     const prefName = rawInput.trim();
 
-    // 画面表示用に「都・道・府・県」を自動補完
     let displayName = prefName;
     if (prefName === "北海道") {
         displayName = "北海道";
@@ -90,7 +87,6 @@ function fetchWeatherByPrefecture(rawInput) {
         }
     }
 
-    // 検索用英語名マップ
     const prefToEnglish = {
         "北海道": "Hokkaido", "青森": "Aomori", "青森県": "Aomori", "岩手": "Iwate", "岩手県": "Iwate",
         "宮城": "Miyagi", "宮城県": "Miyagi", "秋田": "Akita", "秋田県": "Akita",
@@ -137,7 +133,6 @@ function fetchWeatherByPrefecture(rawInput) {
         });
 }
 
-// 天気・気温の取得
 function getWeather(lat, lon) {
     const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
 
@@ -146,14 +141,19 @@ function getWeather(lat, lon) {
         .then(data => {
             if (data && data.current) {
                 const temp = Math.round(data.current.temperature_2m);
+                const code = data.current.weather_code;
                 const tempElement = document.getElementById('weatherTemp');
                 if (tempElement) tempElement.textContent = `${temp}°C`;
-                updateWeatherSVG(data.current.weather_code);
+                updateWeatherSVG(code);
+
+                currentWeatherState = { temp, code };
+                if (typeof window.refreshRecommendedCoords === 'function') {
+                    window.refreshRecommendedCoords();
+                }
             }
         });
 }
 
-// 天気コード（WMO）に応じてSVGと天気テキストを切り替える関数
 function updateWeatherSVG(code) {
     const iconContainer = document.getElementById('weatherIconContainer');
     const textEl = document.getElementById('weatherText');
@@ -161,35 +161,27 @@ function updateWeatherSVG(code) {
     let text = '晴れ';
 
     if (code === 0) {
-        // 快晴・晴れ
         text = '晴れ';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #f59e0b;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
     } else if (code === 1 || code === 2) {
-        // 晴れ時々くもり（太陽＋雲）
         text = '晴れ時々くもり';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #f59e0b;"><path d="M12 2v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="M20 12h2"></path><path d="m19.07 4.93-1.41 1.41"></path><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"></path><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" style="color: #64748b;"></path></svg>`;
     } else if (code === 3) {
-        // くもり
         text = 'くもり';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #64748b;"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>`;
     } else if (code === 45 || code === 48) {
-        // 霧・もや
         text = '霧';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #94a3b8;"><path d="M4 14h16"></path><path d="M4 18h16"></path><path d="M6 10h12"></path><path d="M8 6h8"></path></svg>`;
     } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
-        // 雨・霧雨・にわか雨
         text = code >= 63 ? '強い雨' : '雨';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #3b82f6;"><line x1="16" y1="13" x2="16" y2="21"></line><line x1="8" y1="13" x2="8" y2="21"></line><line x1="12" y1="15" x2="12" y2="23"></line><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path></svg>`;
     } else if ((code >= 71 && code <= 77) || code === 85 || code === 86) {
-        // 雪・みぞれ・雪のにわか雨
         text = '雪';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #0ea5e9;"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"></path><line x1="8" y1="16" x2="8.01" y2="16"></line><line x1="16" y1="16" x2="16.01" y2="16"></line><line x1="12" y1="19" x2="12.01" y2="19"></line><line x1="12" y1="14" x2="12.01" y2="14"></line></svg>`;
     } else if (code >= 95) {
-        // 雷雨
         text = '雷雨';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #eab308;"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path><polyline points="13 11 9 17 15 17 11 23"></polyline></svg>`;
     } else {
-        // その他フォールバック
         text = '晴れ';
         svgContent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #f59e0b;"><circle cx="12" cy="12" r="5"></circle></svg>`;
     }
@@ -205,12 +197,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextBtn = document.querySelector('.carousel-next');
 
     if (carousel && prevBtn && nextBtn) {
-        // 右ボタンが押されたら右へスクロール
         nextBtn.addEventListener('click', () => {
             carousel.scrollBy({ left: 200, behavior: 'smooth' });
         });
 
-        // 左ボタンが押されたら左へスクロール
         prevBtn.addEventListener('click', () => {
             carousel.scrollBy({ left: -200, behavior: 'smooth' });
         });
@@ -250,9 +240,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     let currentIndex = 0;
-    let hasSuggested = false; // 提案済みかどうかの状態
+    let hasSuggested = false;
 
-    // 保存ボタンの有効・無効を切り替える関数
     function updateSaveButtonState(enabled) {
         hasSuggested = enabled;
         if (saveBtn) {
@@ -260,7 +249,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // エラー表示を消す関数
     function clearSuggestError() {
         if (promptInput) {
             promptInput.classList.remove('is-error');
@@ -271,7 +259,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // エラーを表示する関数
     function showSuggestError(message) {
         if (promptInput) {
             promptInput.classList.add('is-error');
@@ -283,13 +270,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ドロワー内のプレビューを初期状態（空）に戻す
     function resetDrawerState() {
         if (coordItems) coordItems.innerHTML = '';
         if (tryOnBox) tryOnBox.innerHTML = '';
         if (promptInput) promptInput.value = '';
         clearSuggestError();
-        updateSaveButtonState(false); // 最初は「保存をする」を押せない状態にする
+        updateSaveButtonState(false);
     }
 
     function renderSuggestedCoord(coordData) {
@@ -315,7 +301,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ドロワーを開くとき
     if (openBtn && overlay) {
         openBtn.addEventListener('click', () => {
             resetDrawerState();
@@ -323,14 +308,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 閉じるボタン
     if (closeBtn && overlay) {
         closeBtn.addEventListener('click', () => {
             overlay.classList.remove('is-active');
         });
     }
 
-    // 背景クリックで閉じる
     if (overlay) {
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) {
@@ -339,7 +322,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 文字を入力し始めたらエラー表示を消す
     if (promptInput) {
         promptInput.addEventListener('input', () => {
             if (promptInput.value.trim() !== '') {
@@ -348,12 +330,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 「この内容で提案する」を押したときの処理
     if (submitBtn) {
         submitBtn.addEventListener('click', () => {
             const text = promptInput ? promptInput.value.trim() : '';
 
-            // 空欄チェック
             if (text === '') {
                 showSuggestError('提案してほしいコーデの内容やイメージを入力してください。');
                 return;
@@ -370,20 +350,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             renderSuggestedCoord(chosen);
-            updateSaveButtonState(true); // 提案が完了したので「保存をする」を有効化
+            updateSaveButtonState(true);
         });
     }
 
-    // 「保存をする」を押したときの処理
     if (saveBtn && overlay) {
         saveBtn.addEventListener('click', () => {
             if (!hasSuggested) return;
-
-            // TODO: 必要になったらここに保存処理（Supabase登録やメイン画面への反映など）を追加
             overlay.classList.remove('is-active');
         });
     }
 });
+
 document.addEventListener('DOMContentLoaded', () => {
     const prevBtn = document.getElementById('coordPrevBtn');
     const nextBtn = document.getElementById('coordNextBtn');
@@ -393,54 +371,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const advicePointsEl = document.getElementById('aiAdvicePoints');
     const carouselEl = document.getElementById('otherCoordsCarousel');
 
-    const recommendedCoords = [
-        {
-            coordImg: 'https://via.placeholder.com/420x560?text=Coord+1',
-            coordAlt: 'AI提案コーデ 1',
-            tryOnImg: 'https://via.placeholder.com/420x560?text=Try-On+1',
-            tryOnAlt: '着てみた画像 1',
-            miniImg: 'https://via.placeholder.com/70x90?text=Coord1',
-            comment: '今日は暖かいため、白シャツにデニムでさわやかにまとめています。',
-            points: [
-                '春らしい軽やかな印象に',
-                'シンプルなアイテムでバランスよく',
-                '動きやすくて快適',
-                'カジュアルながらも清潔感のあるスタイル'
-            ]
-        },
-        {
-            coordImg: 'https://via.placeholder.com/420x560?text=Coord+2',
-            coordAlt: 'AI提案コーデ 2',
-            tryOnImg: 'https://via.placeholder.com/420x560?text=Try-On+2',
-            tryOnAlt: '着てみた画像 2',
-            miniImg: 'https://via.placeholder.com/70x90?text=Coord2',
-            comment: '少し肌寒いので、羽織りものを足して温度調節しやすい組み合わせにしています。',
-            points: [
-                '脱ぎ着しやすいレイヤード構成',
-                '落ち着いた色味で大人っぽく',
-                '街歩きにもなじむシルエット',
-                '重くなりすぎない軽快なバランス'
-            ]
-        },
-        {
-            coordImg: 'https://via.placeholder.com/420x560?text=Coord+3',
-            coordAlt: 'AI提案コーデ 3',
-            tryOnImg: 'https://via.placeholder.com/420x560?text=Try-On+3',
-            tryOnAlt: '着てみた画像 3',
-            miniImg: 'https://via.placeholder.com/70x90?text=Coord3',
-            comment: 'リラックス感を重視しつつ、足元をまとめてだらしなく見えないように整えました。',
-            points: [
-                '長時間でも疲れにくい着心地',
-                '色のトーンを揃えて統一感アップ',
-                '写真映えするすっきりしたライン',
-                '休日のお出かけにぴったり'
-            ]
-        }
-    ];
+    const baseSecondary = typeof secondaryCoords !== 'undefined' ? secondaryCoords : [];
 
-    if (recommendedCoords.length === 0) return;
+    async function getRecommendedList() {
+        const firstCoord = typeof buildCasualFirstCoord === 'function'
+            ? await buildCasualFirstCoord(currentWeatherState.temp, currentWeatherState.code)
+            : null;
+        return firstCoord ? [firstCoord, ...baseSecondary] : baseSecondary;
+    }
 
+    let recommendedCoords = [...baseSecondary];
     let currentIndex = 0;
+
+    function setLoadingState(isLoading) {
+        if (isLoading) {
+            if (mediaImgs[0]) {
+                const parent = mediaImgs[0].parentElement;
+                const existingGrid = parent ? parent.querySelector('.ai-coord-five-grid, .ai-coord-collage, .ai-coord-loading') : null;
+                if (existingGrid) existingGrid.remove();
+
+                if (parent) {
+                    mediaImgs[0].style.display = 'none';
+                    const loadingBox = document.createElement('div');
+                    loadingBox.className = 'ai-coord-loading';
+                    parent.insertBefore(loadingBox, mediaImgs[0]);
+                }
+            }
+
+            if (mediaImgs.length >= 2 && mediaImgs[1]) {
+                mediaImgs[1].removeAttribute('src');
+                mediaImgs[1].classList.add('is-loading');
+            }
+        } else {
+            if (mediaImgs[0]) {
+                const parent = mediaImgs[0].parentElement;
+                const loadingBox = parent ? parent.querySelector('.ai-coord-loading') : null;
+                if (loadingBox) loadingBox.remove();
+            }
+
+            if (mediaImgs.length >= 2 && mediaImgs[1]) {
+                mediaImgs[1].classList.remove('is-loading');
+            }
+        }
+    }
 
     function updateActiveMiniCard(index) {
         if (!carouselEl) return;
@@ -472,13 +445,62 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function renderLeftCoordMedia(coord) {
+        const leftTarget = mediaImgs[0];
+        if (!leftTarget) return;
+
+        const parent = leftTarget.parentElement;
+        const existingGrid = parent ? parent.querySelector('.ai-coord-five-grid, .ai-coord-collage') : null;
+        if (existingGrid) existingGrid.remove();
+
+        const slots = coord.slots;
+        const hasSlotItems = slots && Object.values(slots).some(Boolean);
+
+        if (hasSlotItems && parent) {
+            leftTarget.style.display = 'none';
+
+            const grid = document.createElement('div');
+            grid.className = 'ai-coord-five-grid';
+
+            const slotConfigs = [
+                { key: 'tops', className: 'slot-tops', label: 'トップス' },
+                { key: 'outer', className: 'slot-outer', label: 'アウター' },
+                { key: 'bottoms', className: 'slot-bottoms', label: 'ボトムス' },
+                { key: 'accessory', className: 'slot-accessory', label: 'アクセサリー' },
+                { key: 'shoes', className: 'slot-shoes', label: 'シューズ' }
+            ];
+
+            slotConfigs.forEach(({ key, className, label }) => {
+                const slotEl = document.createElement('div');
+                slotEl.className = `ai-coord-slot ${className}`;
+
+                const item = slots[key];
+                if (item && item.imageUrl) {
+                    const img = document.createElement('img');
+                    img.src = item.imageUrl;
+                    img.alt = item.item_name || label;
+                    slotEl.appendChild(img);
+                }
+
+                grid.appendChild(slotEl);
+            });
+
+            parent.insertBefore(grid, leftTarget);
+        } else {
+            leftTarget.style.display = 'block';
+            leftTarget.src = coord.coordImg;
+            leftTarget.alt = coord.coordAlt;
+        }
+    }
+
     function renderCoord(index) {
         const coord = recommendedCoords[index];
         if (!coord) return;
 
+        setLoadingState(false);
+        renderLeftCoordMedia(coord);
+
         if (mediaImgs.length >= 2) {
-            mediaImgs[0].src = coord.coordImg;
-            mediaImgs[0].alt = coord.coordAlt;
             mediaImgs[1].src = coord.tryOnImg;
             mediaImgs[1].alt = coord.tryOnAlt;
         }
@@ -513,8 +535,20 @@ document.addEventListener('DOMContentLoaded', () => {
         updateActiveMiniCard(index);
     }
 
+    window.refreshRecommendedCoords = async function () {
+        setLoadingState(true);
+        recommendedCoords = await getRecommendedList();
+        if (recommendedCoords.length === 0) return;
+        if (currentIndex >= recommendedCoords.length) {
+            currentIndex = 0;
+        }
+        renderMiniCards();
+        renderCoord(currentIndex);
+    };
+
     if (prevBtn) {
         prevBtn.addEventListener('click', () => {
+            if (recommendedCoords.length === 0) return;
             currentIndex = (currentIndex - 1 + recommendedCoords.length) % recommendedCoords.length;
             renderCoord(currentIndex);
         });
@@ -522,11 +556,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (nextBtn) {
         nextBtn.addEventListener('click', () => {
+            if (recommendedCoords.length === 0) return;
             currentIndex = (currentIndex + 1) % recommendedCoords.length;
             renderCoord(currentIndex);
         });
     }
 
+    setLoadingState(true);
     renderMiniCards();
-    renderCoord(currentIndex);
+    window.refreshRecommendedCoords();
 });
