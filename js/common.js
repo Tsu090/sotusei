@@ -645,7 +645,6 @@ if (addToClosetBtn && detailModal) {
     addToClosetBtn.addEventListener('click', async () => {
 
         if (!selectedClothingFile) {
-            alert('服の画像を選択してください。');
             return;
         }
 
@@ -719,8 +718,6 @@ if (addToClosetBtn && detailModal) {
 
             if (insertError) throw insertError;
 
-            alert('服をクローゼットに追加しました！');
-
             // クローゼットの表示を自動更新
             if (typeof window.loadClothingItems === 'function') {
                 try {
@@ -747,8 +744,6 @@ if (addToClosetBtn && detailModal) {
                     .from('clothing-images')
                     .remove([uploadedPath]);
             }
-
-            alert('服の保存に失敗しました。\n' + error.message);
 
         } finally {
             addToClosetBtn.disabled = false;

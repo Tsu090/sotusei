@@ -330,7 +330,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (error) {
 
             console.error('お気に入り更新エラー:', error);
-            alert('お気に入りの更新に失敗しました。');
 
         }
     });
@@ -461,11 +460,8 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             if (selectedCards.length === 0) {
-                alert('削除するアイテムが選択されていません');
                 return;
             }
-
-            if (!confirm('選択した服を削除しますか？')) return;
 
             batchDeleteBtn.disabled = true;
 
@@ -502,7 +498,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (storageError) {
                         console.error('画像削除エラー:', storageError);
-                        alert('服のデータは削除しましたが、画像の削除に失敗しました。');
                     }
                 }
 
@@ -522,11 +517,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 }
 
-                alert('選択した服を削除しました！');
-
             } catch (error) {
                 console.error('服の削除エラー:', error);
-                alert('削除に失敗しました。\n' + error.message);
 
             } finally {
                 batchDeleteBtn.disabled = false;
