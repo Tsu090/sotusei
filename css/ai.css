@@ -125,6 +125,7 @@
 }
 
 .situation-part label {
+    white-space: nowrap;
     font-size: 13px;
     color: #57534e;
     font-weight: 500;
@@ -301,6 +302,18 @@
     object-fit: cover;
     border-radius: 8px;
     display: block;
+}
+
+.coord-actual {
+    display: flex;
+    background-color: #1c1917;
+    color: #fff;
+    justify-content: center;
+    align-items: center;
+}
+
+.coord-actual p {
+    text-align: center;
 }
 
 .pane-header-row {
@@ -693,22 +706,6 @@
     height: 100%;
 }
 
-.suggest-item-card {
-    border-radius: 10px;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: center;
-    padding: 6px;
-    box-sizing: border-box;
-}
-
 .item-coat    { background: #2c3a4b; grid-column: 1; grid-row: 1; }
 .item-tops    { background: #e04f3e; grid-column: 1; grid-row: 2; }
 .item-bottoms { background: #7d3c98; grid-column: 1; grid-row: 3; }
@@ -756,6 +753,15 @@
     background: #a8a29e;
     cursor: not-allowed;
     opacity: 0.65;
+}
+
+#saveCoordBtn:disabled,
+#saveCoordBtn.is-saved {
+    background-color: #e5e7eb;
+    border-color: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
+    opacity: 0.9;
 }
 
 .suggest-fav-label {
@@ -958,4 +964,166 @@
 
 .coord-media-img.is-loading {
     background: #1c1917;
+}
+
+/* 横スクロールカード自体を横長にして縦長を防ぐ */
+#otherCoordsCarousel .mini-coord-card {
+    flex: 0 0 auto;
+    width: 190px;
+    height: 118px;
+    border-radius: 10px;
+    background: #efece6;
+    padding: 6px;
+    box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+}
+
+/* カード内の5枠グリッド（縦長にならないよう横広比率に調整） */
+.mini-coord-five-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+    overflow: hidden;
+}
+
+.mini-coord-slot {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.mini-coord-slot img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* ボードと同じ5枠の配置 */
+.mini-coord-slot.slot-tops {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.mini-coord-slot.slot-outer {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.mini-coord-slot.slot-bottoms {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+}
+
+.mini-coord-slot.slot-accessory {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.mini-coord-slot.slot-shoes {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+/* 選択中のミニカードをはっきり強調する */
+#otherCoordsCarousel .mini-coord-card.is-active {
+    border: 2.5px solid #27313d;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(39, 49, 61, 0.18);
+    transform: translateY(-2px);
+}
+
+/* ==============================================================
+   文章で提案ドロワー：5枠ボードを左枠いっぱいに広げる
+   ============================================================== */
+.suggest-coord-box {
+    padding: 0;
+    background: #dfd7c9;
+}
+
+#suggestCoordItems {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+}
+
+#suggestCoordItems > .ai-coord-five-grid {
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 14px;
+    box-sizing: border-box;
+    background-color: #fafaf9;
+}
+
+#suggestCoordItems .ai-coord-slot img {
+    max-width: 92%;
+    max-height: 92%;
+    object-fit: contain;
+}
+
+.suggest-item-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #ffffff;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 76px;
+}
+
+.suggest-item-img {
+    width: 100%;
+    max-width: 72px;
+    height: 54px;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
+    background: #fafaf9;
+}
+
+.suggest-item-label {
+    font-size: 11px;
+    line-height: 1.25;
+    color: #374151;
+    text-align: center;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 文章で提案ドロワー：右側コメント表示 */
+#suggestTryOnBox {
+    display: flex;
+    align-items: flex-start;
+    padding: 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: #fafaf9;
+}
+
+.suggest-ai-comment {
+    font-size: 13px;
+    line-height: 1.65;
+    color: #1f2937;
+    white-space: pre-wrap;
+    word-break: break-word;
+    width: 100%;
 }

@@ -3,6 +3,59 @@ let currentWeatherState = {
     code: 0
 };
 
+let currentSituation = 'casual';
+
+const DEFAULT_PREFECTURE = '東京都';
+
+function getLocationStorageKey(userId) {
+    return userId ? `modex_weather_pref_${userId}` : 'modex_weather_pref_guest';
+}
+
+async function getCurrentAuthUserId() {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
+        return null;
+    }
+
+    try {
+        const { data, error } = await supabaseClient.auth.getUser();
+        if (error || !data?.user) return null;
+        return data.user.id;
+    } catch (err) {
+        console.warn('ログインユーザー情報の取得に失敗しました:', err);
+        return null;
+    }
+}
+
+async function loadSavedPrefecture() {
+    const userId = await getCurrentAuthUserId();
+    const storageKey = getLocationStorageKey(userId);
+
+    try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved && saved.trim() !== '') {
+            return saved.trim();
+        }
+    } catch (err) {
+        console.warn('保存された地域の読み込みに失敗しました:', err);
+    }
+
+    return DEFAULT_PREFECTURE;
+}
+
+async function savePrefectureForUser(prefName) {
+    const cleanName = (prefName || '').trim();
+    if (!cleanName) return;
+
+    const userId = await getCurrentAuthUserId();
+    const storageKey = getLocationStorageKey(userId);
+
+    try {
+        localStorage.setItem(storageKey, cleanName);
+    } catch (err) {
+        console.warn('地域の保存に失敗しました:', err);
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const openLocationModalBtn = document.getElementById('openLocationModalBtn');
     const locationModal = document.getElementById('locationModal');
@@ -11,7 +64,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalCityInput = document.getElementById('modalCityInput');
     const situationSelect = document.getElementById('situationSelect');
 
-    fetchWeatherByPrefecture("東京都");
+    loadSavedPrefecture().then((savedPref) => {
+        fetchWeatherByPrefecture(savedPref);
+    });
 
     if (openLocationModalBtn && locationModal) {
         openLocationModalBtn.addEventListener('click', () => {
@@ -36,10 +91,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (modalSubmitBtn && modalCityInput) {
-        modalSubmitBtn.addEventListener('click', () => {
+        modalSubmitBtn.addEventListener('click', async () => {
             const prefName = modalCityInput.value.trim();
             if (prefName !== "") {
-                fetchWeatherByPrefecture(prefName);
+                const displayName = await fetchWeatherByPrefecture(prefName);
+                if (displayName) {
+                    await savePrefectureForUser(displayName);
+                }
                 closeLocationModal();
             } else {
                 modalCityInput.style.borderColor = "#ef4444";
@@ -58,8 +116,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (situationSelect) {
+        currentSituation = situationSelect.value || 'casual';
         situationSelect.addEventListener('change', (e) => {
-            console.log(`選択されたシチュエーション: ${e.target.value}`);
+            currentSituation = e.target.value || 'casual';
+            if (typeof window.refreshRecommendedCoords === 'function') {
+                window.refreshRecommendedCoords();
+            }
         });
     }
 });
@@ -116,20 +178,23 @@ function fetchWeatherByPrefecture(rawInput) {
     const searchName = prefToEnglish[prefName] || prefToEnglish[displayName] || prefName;
     const geocodeUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchName)}&count=1&language=ja`;
 
-    fetch(geocodeUrl)
+    return fetch(geocodeUrl)
         .then(response => response.json())
         .then(data => {
             if (data && data.results && data.results.length > 0) {
                 const location = data.results[0];
                 if (locationNameEl) locationNameEl.textContent = displayName;
                 getWeather(location.latitude, location.longitude);
+                return displayName;
             } else {
                 if (tempElement) tempElement.textContent = '見つかりません';
+                return null;
             }
         })
         .catch(error => {
             console.error('位置情報の検索に失敗しました:', error);
             if (tempElement) tempElement.textContent = 'エラー';
+            return null;
         });
 }
 
@@ -208,161 +273,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    const openBtn = document.getElementById('textSuggestBtn');
-    const closeBtn = document.getElementById('closeTextSuggestBtn');
-    const saveBtn = document.getElementById('suggestSaveBtn');
-    const overlay = document.getElementById('textSuggestOverlay');
-    const submitBtn = document.getElementById('submitTextSuggestBtn');
-    const promptInput = document.getElementById('suggestPromptInput');
-    const errorMsg = document.getElementById('suggestErrorMessage');
-    const coordItems = document.getElementById('suggestCoordItems');
-    const tryOnBox = document.getElementById('suggestTryOnBox');
-
-    const sampleCoords = [
-        {
-            items: [
-                { label: 'Black Coat', className: 'item-coat' },
-                { label: 'Red Tee', className: 'item-tops' },
-                { label: 'Purple Skirt', className: 'item-bottoms' },
-                { label: 'Leather Boots', className: 'item-shoes' }
-            ],
-            tryOnUrl: 'https://placehold.co/320x420/27313d/ffffff?text=Try-On+Look+1'
-        },
-        {
-            items: [
-                { label: 'Beige Trench', className: 'item-coat' },
-                { label: 'White Shirt', className: 'item-tops' },
-                { label: 'Navy Pants', className: 'item-bottoms' },
-                { label: 'Loafers', className: 'item-shoes' }
-            ],
-            tryOnUrl: 'https://placehold.co/320x420/44403c/ffffff?text=Try-On+Look+2'
-        }
-    ];
-
-    let currentIndex = 0;
-    let hasSuggested = false;
-
-    function updateSaveButtonState(enabled) {
-        hasSuggested = enabled;
-        if (saveBtn) {
-            saveBtn.disabled = !enabled;
-        }
-    }
-
-    function clearSuggestError() {
-        if (promptInput) {
-            promptInput.classList.remove('is-error');
-        }
-        if (errorMsg) {
-            errorMsg.textContent = '';
-            errorMsg.style.display = 'none';
-        }
-    }
-
-    function showSuggestError(message) {
-        if (promptInput) {
-            promptInput.classList.add('is-error');
-            promptInput.focus();
-        }
-        if (errorMsg) {
-            errorMsg.textContent = message;
-            errorMsg.style.display = 'block';
-        }
-    }
-
-    function resetDrawerState() {
-        if (coordItems) coordItems.innerHTML = '';
-        if (tryOnBox) tryOnBox.innerHTML = '';
-        if (promptInput) promptInput.value = '';
-        clearSuggestError();
-        updateSaveButtonState(false);
-    }
-
-    function renderSuggestedCoord(coordData) {
-        if (coordItems) {
-            coordItems.innerHTML = '';
-            coordData.items.forEach((item) => {
-                const card = document.createElement('div');
-                card.className = `suggest-item-card ${item.className}`;
-                card.textContent = item.label;
-                coordItems.appendChild(card);
-            });
-        }
-
-        if (tryOnBox) {
-            tryOnBox.innerHTML = '';
-            if (coordData.tryOnUrl) {
-                const img = document.createElement('img');
-                img.src = coordData.tryOnUrl;
-                img.alt = '実際に着ている写真';
-                img.className = 'suggest-tryon-img';
-                tryOnBox.appendChild(img);
-            }
-        }
-    }
-
-    if (openBtn && overlay) {
-        openBtn.addEventListener('click', () => {
-            resetDrawerState();
-            overlay.classList.add('is-active');
-        });
-    }
-
-    if (closeBtn && overlay) {
-        closeBtn.addEventListener('click', () => {
-            overlay.classList.remove('is-active');
-        });
-    }
-
-    if (overlay) {
-        overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) {
-                overlay.classList.remove('is-active');
-            }
-        });
-    }
-
-    if (promptInput) {
-        promptInput.addEventListener('input', () => {
-            if (promptInput.value.trim() !== '') {
-                clearSuggestError();
-            }
-        });
-    }
-
-    if (submitBtn) {
-        submitBtn.addEventListener('click', () => {
-            const text = promptInput ? promptInput.value.trim() : '';
-
-            if (text === '') {
-                showSuggestError('提案してほしいコーデの内容やイメージを入力してください。');
-                return;
-            }
-
-            clearSuggestError();
-
-            let chosen;
-            if (text.includes('きれい') || text.includes('オフィス') || text.includes('デート')) {
-                chosen = sampleCoords[1];
-            } else {
-                chosen = sampleCoords[currentIndex % sampleCoords.length];
-                currentIndex += 1;
-            }
-
-            renderSuggestedCoord(chosen);
-            updateSaveButtonState(true);
-        });
-    }
-
-    if (saveBtn && overlay) {
-        saveBtn.addEventListener('click', () => {
-            if (!hasSuggested) return;
-            overlay.classList.remove('is-active');
-        });
-    }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
     const prevBtn = document.getElementById('coordPrevBtn');
     const nextBtn = document.getElementById('coordNextBtn');
     const pageCountEl = document.getElementById('coordPageCount');
@@ -370,14 +280,101 @@ document.addEventListener('DOMContentLoaded', () => {
     const adviceCommentEl = document.getElementById('aiAdviceComment');
     const advicePointsEl = document.getElementById('aiAdvicePoints');
     const carouselEl = document.getElementById('otherCoordsCarousel');
+    const saveCoordBtn = document.getElementById('saveCoordBtn');
 
     const baseSecondary = typeof secondaryCoords !== 'undefined' ? secondaryCoords : [];
+    const savedCoordSignatures = new Set();
+
+    function buildSignatureFromPaths({
+        tops_path = null,
+        outer_path = null,
+        bottoms_path = null,
+        accessory_path = null,
+        shoes_path = null
+    }) {
+        return [
+            tops_path || '',
+            outer_path || '',
+            bottoms_path || '',
+            accessory_path || '',
+            shoes_path || ''
+        ].join('|');
+    }
+
+    function buildSignatureFromSlots(slots) {
+        if (!slots) return '';
+        return buildSignatureFromPaths({
+            tops_path: slots.tops?.image_path || null,
+            outer_path: slots.outer?.image_path || null,
+            bottoms_path: slots.bottoms?.image_path || null,
+            accessory_path: slots.accessory?.image_path || null,
+            shoes_path: slots.shoes?.image_path || null
+        });
+    }
+
+    async function loadExistingCoordinateSignatures() {
+        if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) return;
+
+        try {
+            const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+            if (userError || !userData?.user) return;
+
+            const { data, error } = await supabaseClient
+                .from('coordinates')
+                .select('tops_path, outer_path, bottoms_path, accessory_path, shoes_path')
+                .eq('user_id', userData.user.id);
+
+            if (error || !data) return;
+
+            savedCoordSignatures.clear();
+            data.forEach((row) => {
+                savedCoordSignatures.add(buildSignatureFromPaths(row));
+            });
+        } catch (err) {
+            console.error('既存コーデの取得エラー:', err);
+        }
+    }
+
+    function syncSaveButtonState() {
+        if (!saveCoordBtn) return;
+        const labelSpan = saveCoordBtn.querySelector('span');
+        const currentCoord = recommendedCoords[currentIndex];
+
+        if (!currentCoord?.slots) {
+            saveCoordBtn.disabled = true;
+            saveCoordBtn.classList.remove('is-saved');
+            if (labelSpan) labelSpan.textContent = '保存';
+            return;
+        }
+
+        const sig = buildSignatureFromSlots(currentCoord.slots);
+        const hasAnyPath = sig.split('|').some(Boolean);
+
+        if (!hasAnyPath) {
+            saveCoordBtn.disabled = true;
+            saveCoordBtn.classList.remove('is-saved');
+            if (labelSpan) labelSpan.textContent = '保存';
+            return;
+        }
+
+        const isAlreadySaved = savedCoordSignatures.has(sig);
+        saveCoordBtn.disabled = isAlreadySaved;
+        saveCoordBtn.classList.toggle('is-saved', isAlreadySaved);
+        if (labelSpan) {
+            labelSpan.textContent = isAlreadySaved ? '保存済み' : '保存';
+        }
+    }
 
     async function getRecommendedList() {
-        const firstCoord = typeof buildCasualFirstCoord === 'function'
-            ? await buildCasualFirstCoord(currentWeatherState.temp, currentWeatherState.code)
-            : null;
-        return firstCoord ? [firstCoord, ...baseSecondary] : baseSecondary;
+        if (typeof buildRecommendedCoords === 'function') {
+            return await buildRecommendedCoords(
+                currentWeatherState.temp,
+                currentWeatherState.code,
+                7,
+                currentSituation
+            );
+        }
+        return [];
     }
 
     let recommendedCoords = [...baseSecondary];
@@ -385,6 +382,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setLoadingState(isLoading) {
         if (isLoading) {
+            if (saveCoordBtn) saveCoordBtn.disabled = true;
+
             if (mediaImgs[0]) {
                 const parent = mediaImgs[0].parentElement;
                 const existingGrid = parent ? parent.querySelector('.ai-coord-five-grid, .ai-coord-collage, .ai-coord-loading') : null;
@@ -431,11 +430,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = document.createElement('div');
             card.className = 'mini-coord-card';
 
-            const img = document.createElement('img');
-            img.src = coord.miniImg || coord.coordImg;
-            img.alt = `コーデ${i + 1}`;
+            const slots = coord.slots;
+            const hasSlotItems = slots && Object.values(slots).some(Boolean);
 
-            card.appendChild(img);
+            if (hasSlotItems) {
+                const grid = document.createElement('div');
+                grid.className = 'mini-coord-five-grid';
+
+                const slotConfigs = [
+                    { key: 'tops', className: 'slot-tops', label: 'トップス' },
+                    { key: 'outer', className: 'slot-outer', label: 'アウター' },
+                    { key: 'bottoms', className: 'slot-bottoms', label: 'ボトムス' },
+                    { key: 'accessory', className: 'slot-accessory', label: 'アクセサリー' },
+                    { key: 'shoes', className: 'slot-shoes', label: 'シューズ' }
+                ];
+
+                slotConfigs.forEach(({ key, className, label }) => {
+                    const slotEl = document.createElement('div');
+                    slotEl.className = `mini-coord-slot ${className}`;
+
+                    const item = slots[key];
+                    if (item && item.imageUrl) {
+                        const img = document.createElement('img');
+                        img.src = item.imageUrl;
+                        img.alt = item.item_name || label;
+                        slotEl.appendChild(img);
+                    }
+
+                    grid.appendChild(slotEl);
+                });
+
+                card.appendChild(grid);
+            } else {
+                const img = document.createElement('img');
+                img.src = coord.miniImg || coord.coordImg;
+                img.alt = `コーデ${i + 1}`;
+                card.appendChild(img);
+            }
+
             card.addEventListener('click', () => {
                 currentIndex = i;
                 renderCoord(currentIndex);
@@ -533,10 +565,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateActiveMiniCard(index);
+        syncSaveButtonState();
     }
 
     window.refreshRecommendedCoords = async function () {
         setLoadingState(true);
+        await loadExistingCoordinateSignatures();
         recommendedCoords = await getRecommendedList();
         if (recommendedCoords.length === 0) return;
         if (currentIndex >= recommendedCoords.length) {
@@ -559,6 +593,66 @@ document.addEventListener('DOMContentLoaded', () => {
             if (recommendedCoords.length === 0) return;
             currentIndex = (currentIndex + 1) % recommendedCoords.length;
             renderCoord(currentIndex);
+        });
+    }
+
+    if (saveCoordBtn) {
+        saveCoordBtn.addEventListener('click', async () => {
+            if (saveCoordBtn.disabled) return;
+
+            const currentCoord = recommendedCoords[currentIndex];
+            if (!currentCoord || !currentCoord.slots) return;
+
+            const slots = currentCoord.slots;
+            const payload = {
+                tops_path: slots.tops?.image_path || null,
+                outer_path: slots.outer?.image_path || null,
+                bottoms_path: slots.bottoms?.image_path || null,
+                accessory_path: slots.accessory?.image_path || null,
+                shoes_path: slots.shoes?.image_path || null,
+                is_favorite: false
+            };
+
+            const sig = buildSignatureFromPaths(payload);
+            const hasAnyPath = sig.split('|').some(Boolean);
+            if (!hasAnyPath || savedCoordSignatures.has(sig)) {
+                syncSaveButtonState();
+                return;
+            }
+
+            if (typeof supabaseClient === 'undefined' || !supabaseClient?.auth) {
+                alert('データベース接続が見つかりません。');
+                return;
+            }
+
+            const labelSpan = saveCoordBtn.querySelector('span');
+
+            try {
+                saveCoordBtn.disabled = true;
+                if (labelSpan) labelSpan.textContent = '保存中...';
+
+                const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+                if (userError || !userData?.user) {
+                    throw new Error('ログイン情報を取得できません。');
+                }
+
+                const { error: insertError } = await supabaseClient
+                    .from('coordinates')
+                    .insert({
+                        user_id: userData.user.id,
+                        ...payload
+                    });
+
+                if (insertError) throw insertError;
+
+                savedCoordSignatures.add(sig);
+                syncSaveButtonState();
+            } catch (error) {
+                console.error('AIコーデ保存エラー:', error);
+                alert('コーデの保存に失敗しました。');
+                saveCoordBtn.disabled = false;
+                if (labelSpan) labelSpan.textContent = '保存';
+            }
         });
     }
 
