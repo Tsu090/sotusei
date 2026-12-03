@@ -760,6 +760,72 @@ if (addToClosetBtn && detailModal) {
                 if (insertError) throw insertError;
             }
 
+<<<<<<< HEAD
+            const user = userData.user;
+
+            // 画像の保存先を作成
+            const fileExt = selectedClothingFile.name.split('.').pop().toLowerCase();
+            const filePath = `${user.id}/${crypto.randomUUID()}.${fileExt}`;
+
+            // Storageに画像をアップロード
+            const { error: uploadError } = await supabaseClient
+                .storage
+                .from('clothing-images')
+                .upload(filePath, selectedClothingFile, {
+                    contentType: selectedClothingFile.type
+                });
+
+            if (uploadError) throw uploadError;
+
+            uploadedPath = filePath;
+
+            // 服の情報を取得
+            const textInputs = detailModal.querySelectorAll('input[type="text"]');
+
+            const itemName = textInputs[0]?.value.trim() || '';
+            const brand = textInputs[1]?.value.trim() || '';
+
+            const categorySelect = document.getElementById('categorySelect');
+            const categoryInput = document.getElementById('categoryInput');
+
+            const category =
+                categoryInput?.value.trim() ||
+                categorySelect?.value || '';
+
+            const color =
+                document.getElementById('selectedColorName')?.textContent || '';
+
+            const seasons = Array.from(
+                document.querySelectorAll('#seasonPicker .season-btn.is-active')
+            ).map(btn => btn.textContent.trim());
+
+            const isFavorite =
+                document.getElementById('favoriteBtn')?.classList.contains('is-active') || false;
+
+            // データベースに保存
+            const { error: insertError } = await supabaseClient
+                .from('clothing_items')
+                .insert({
+                    user_id: user.id,
+                    image_path: filePath,
+                    item_name: itemName,
+                    brand: brand,
+                    category: category,
+                    color: color,
+                    seasons: seasons,
+                    is_favorite: isFavorite
+                });
+
+            if (insertError) throw insertError;
+
+            // クローゼットの数字を更新
+            await loadClosetStats();
+
+            alert('服をクローゼットに追加しました！');
+            
+            // クローゼットの表示を自動更新
+=======
+>>>>>>> 0b7989c8eec60d250ce5b3589394b92404755d6b
             if (typeof window.loadClothingItems === 'function') {
                 try {
                     await window.loadClothingItems();
@@ -976,10 +1042,58 @@ async function updateAuthUI() {
 
         await loadUserProfile();
         await loadUserAvatar();
+        await loadClosetStats();
     } else {
         if (loggedInView) loggedInView.style.display = "none";
         if (guestView) guestView.style.display = "block";
         logoutBtns.forEach(btn => btn.style.display = "none");
+    }
+}
+
+/* ==========================================
+ * 15. クローゼットの登録数・お気に入り数を取得
+ * ========================================== */
+async function loadClosetStats() {
+
+    const itemCountElement = document.getElementById('closetItemCount');
+    const favoriteCountElement = document.getElementById('closetFavoriteCount');
+
+    // 統計表示がないページでは処理しない
+    if (!itemCountElement || !favoriteCountElement) return;
+
+    try {
+        // ログインユーザーを取得
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw userError || new Error('ユーザー情報を取得できません。');
+        }
+
+        const user = userData.user;
+
+        // クローゼットのデータを取得
+        const { data, error } = await supabaseClient
+            .from('clothing_items')
+            .select('is_favorite')
+            .eq('user_id', user.id);
+
+        if (error) throw error;
+
+        // 登録数
+        const itemCount = data.length;
+
+        // お気に入り数
+        const favoriteCount = data.filter(
+            item => item.is_favorite === true
+        ).length;
+
+        // 画面に反映
+        itemCountElement.textContent = itemCount;
+        favoriteCountElement.textContent = favoriteCount;
+
+    } catch (error) {
+        console.error('クローゼット集計エラー:', error);
     }
 }
 

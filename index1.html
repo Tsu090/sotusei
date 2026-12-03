@@ -109,40 +109,42 @@
             <div class="header-right">
                 <button type="button" class="profile-open">
                     <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                    <img src="" alt="User Profile" class="avatar-img">
+                    <img src="" alt="User Profile" class="avatar-img" id="userAvatarImg">
                 </button>
                 <div class="drawer-overlay" id="drawerOverlay"></div> <!-- 背景をクリックしたら閉じる -->
-                <div class="profile-drawer" id="profileDrawer">
-                    <div class="drawer-box drawer-profile">
-                        <div class="avatar-wrapper">
-                            <svg class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
+                                <div class="profile-drawer" id="profileDrawer">
+                    <!-- ▼ ログイン中のみ表示するエリア -->
+                    <div id="loggedInDrawerView">
+                        <div class="drawer-box drawer-profile">
+                            <div class="avatar-wrapper">
+                                <svg class="avatar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                                <img src="" alt="User Profile" class="avatar-img">
+                            </div>
+                            <div class="profile-info">
+                                <div class="name-header">
+                                    <h3 class="user-name" data-user-name>MODEX User</h3>
+                                </div>
+                                <p class="user-email" data-user-email>user@ezamle.com</p>
+                            </div>
+                        </div>
 
-                            <img src="" alt="User Profile" class="avatar-img">
-                        </div>
-                        <div class="profile-info">
-                            <div class="name-header">
-                                <h3 class="user-name">MODEX User</h3>
-                            </div>
-                            <p class="user-email">user@ezamle.com</p>
-                        </div>
-                    </div>
-                    <div class="drawer-box drawer-stats">
-                        <h4 class="box-title">Your Closet Stats</h4>
-                        <div class="stats-container">
-                            <div class="stat-item">
-                                <div class="stat-circle">
-                                    <span class="stat-number">24</span>
+                        <div class="drawer-box drawer-stats">
+                            <h4 class="box-title">Your Closet Stats</h4>
+                            <div class="stats-container">
+                                <div class="stat-item">
+                                    <div class="stat-circle">
+                                        <span class="stat-number" id="closetItemCount">0</span>
+                                    </div>
+                                    <span class="stat-label">items</span>
                                 </div>
-                                <span class="stat-label">items</span>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-circle">
-                                    <span class="stat-number">6</span>
-                                </div>
-                                <span class="stat-label">favorites</span>
+                                <div class="stat-item">
+                                    <div class="stat-circle">
+                                        <span class="stat-number" id="closetFavoriteCount">0</span>
+                                    </div>
+                                    <span class="stat-label">favorites</span>
                             </div>
                         </div>
                     </div>
