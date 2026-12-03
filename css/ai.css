@@ -1,5 +1,8 @@
+/* ==============================================================
+   AIコーデ：全体レイアウト（画面内に収める構成）
+   ============================================================== */
 .content-body {
-    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -8,19 +11,23 @@
 
 .ai-section {
     display: grid;
-    grid-template-rows: 10% 10% 60% 20%;
+    grid-template-rows: auto auto minmax(0, 1fr) minmax(130px, 22%);
+    gap: 10px;
     box-sizing: border-box;
     height: 100%;
+    min-height: 0;
     min-width: 800px;
 }
 
-/* ヘッダー全体：上から下に縦並びにする */
+.ai-section > * {
+    min-height: 0;
+}
+
 .section-header {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
-    margin-bottom: 24px;
+    gap: 2px;
 }
 
 .section-header h1 {
@@ -45,22 +52,21 @@
 .weather-situation-bar {
     display: flex;
     align-items: center;
+    justify-content: space-around;
+    flex-wrap: nowrap;
+    gap: 16px;
     background: #FCFAF4;
     border: 1px solid #e7e5e4;
     border-radius: 8px;
-    padding: 12px 16px;
-    gap: 16px;
-    flex-wrap: nowrap;
-    justify-content: space-around;
+    padding: 10px 16px;
 }
 
 .weather-icon-container {
     display: inline-flex;
     align-items: center;
-    width: 30px;
-    height: 30px;
-    margin-right: 10px;
-    margin-left: 10px;
+    width: 28px;
+    height: 28px;
+    margin: 0 8px;
 }
 
 .weather-icon-container svg {
@@ -68,7 +74,6 @@
     height: 100%;
 }
 
-/* 天気ウィジェット部分 */
 .weather-widget-part {
     display: flex;
     align-items: center;
@@ -79,8 +84,7 @@
 }
 
 #weatherText,
-#locationName,
-#situationText {
+#locationName {
     white-space: nowrap;
 }
 
@@ -90,14 +94,12 @@
     color: #1c1917;
 }
 
-/* 縦の区切り線 */
 .bar-divider {
     width: 1.7px;
     height: 20px;
     background: #777;
 }
 
-/* 地域変更トリガー（「東京都 📍」の部分） */
 .location-trigger {
     padding: 0 20px 0 2rem;
     display: flex;
@@ -116,12 +118,6 @@
     color: #1c1917;
 }
 
-.location-trigger .chevron {
-    font-size: 11px;
-    color: #a8a29e;
-}
-
-/* シチュエーション選択エリア */
 .situation-part {
     display: flex;
     align-items: center;
@@ -129,6 +125,7 @@
 }
 
 .situation-part label {
+    white-space: nowrap;
     font-size: 13px;
     color: #57534e;
     font-weight: 500;
@@ -151,13 +148,12 @@
 }
 
 /* ==============================================================
-   地域変更モーダル（ポップアップ）のスタイル
+   地域変更モーダル
    ============================================================== */
 .location-modal-overlay {
     display: none;
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100vw;
     height: 100vh;
     background: rgba(0, 0, 0, 0.4);
@@ -231,10 +227,6 @@
     display: flex;
     justify-content: flex-end;
     gap: 8px;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    border: none;
 }
 
 .location-modal-content button#modalCancelBtn {
@@ -262,7 +254,7 @@
 }
 
 /* ==============================================================
-   AIコーデ：60% / 40% 左右分割レイアウト
+   メインエリア：60% / 38% 左右分割レイアウト
    ============================================================== */
 .ai-main-content-grid {
     display: grid;
@@ -277,18 +269,17 @@
     background: #FCFAF4;
     border: 1px solid #e7e5e4;
     border-radius: 12px;
-    padding: 20px;
+    padding: 16px 20px;
     box-sizing: border-box;
 }
 
 .ai-pane .pane-title {
-    margin: 0 0 16px 0;
+    margin: 0;
     font-size: 15px;
     font-weight: bold;
     color: #1c1917;
 }
 
-/* 左側ボックス内の 60% / 40% 画像並び */
 .ai-pane-left {
     display: flex;
     flex-direction: column;
@@ -313,16 +304,23 @@
     display: block;
 }
 
-/* おすすめのコーデ：見出し横のページャー（< 1/5 >） */
+.coord-actual {
+    display: flex;
+    background-color: #1c1917;
+    color: #fff;
+    justify-content: center;
+    align-items: center;
+}
+
+.coord-actual p {
+    text-align: center;
+}
+
 .pane-header-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 16px;
-}
-
-.pane-header-row .pane-title {
-    margin: 0;
+    margin-bottom: 12px;
 }
 
 .coord-pager {
@@ -355,13 +353,12 @@
     letter-spacing: 0.05em;
 }
 
-/* おすすめのコーデ：下部アクションボタン（文章で提案 / 保存） */
 .coord-action-buttons {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
-    margin-top: 12px;
+    margin-top: 10px;
     flex-shrink: 0;
 }
 
@@ -412,19 +409,104 @@
 }
 
 /* ==============================================================
+   右側ボックス：AIのアドバイスコメント ＆ このコーデのポイント
+   ============================================================== */
+.ai-pane-right {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-y: auto;
+}
+
+.advice-top-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.advice-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bulb-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.advice-comment-text {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #44403c;
+}
+
+.advice-divider {
+    border: none;
+    border-top: 1px solid #e7e5e4;
+    margin: 14px 0;
+    width: 100%;
+}
+
+.advice-points-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.points-subtitle {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1c1917;
+}
+
+.advice-points-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.advice-point-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #44403c;
+    line-height: 1.4;
+}
+
+.check-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #e7e5e4;
+    color: #57534e;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* ==============================================================
    他のおすすめコーデ（カルーセルセクション）
    ============================================================== */
 .other-coords-section {
     background: #FCFAF4;
     border: 1px solid #e7e5e4;
     border-radius: 12px;
-    padding: 10px 20px 20px 20px;
+    padding: 8px 16px 12px 16px;
     margin-right: 20px;
-    margin-top: 10px;
-    max-width: 960px;
     box-sizing: border-box;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
 }
 
 .other-header {
@@ -434,27 +516,19 @@
 }
 
 .other-header h3 {
+    margin: 0;
     font-size: 15px;
     font-weight: bold;
     color: #1c1917;
-}
-
-.view-all-link {
-    font-size: 13px;
-    color: #3b82f6;
-    text-decoration: none;
-}
-
-.view-all-link:hover {
-    text-decoration: underline;
 }
 
 .other-carousel-wrapper {
     display: flex;
     align-items: center;
     gap: 12px;
-    position: relative;
-    padding: 10px;
+    flex: 1;
+    min-height: 0;
+    padding-top: 6px;
 }
 
 .carousel-arrow {
@@ -480,9 +554,11 @@
     display: flex;
     gap: 12px;
     overflow-x: auto;
-    padding-top: 4px;
+    overflow-y: hidden;
     scroll-behavior: smooth;
     flex: 1;
+    height: 100%;
+    align-items: center;
     scrollbar-width: none;
 }
 
@@ -495,8 +571,9 @@
     border: 1px solid #e7e5e4;
     border-radius: 8px;
     flex-shrink: 0;
-    width: 150px;
-    height: 95%;
+    width: 140px;
+    height: 100%;
+    max-height: 110px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -594,7 +671,6 @@
     color: #1c1917;
 }
 
-/* 中央の左右分割ボックス（左：コーデの内容 / 右：実際に着た画像） */
 .suggest-preview-split {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -630,33 +706,16 @@
     height: 100%;
 }
 
-.suggest-item-card {
-    border-radius: 10px;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: center;
-    padding: 6px;
-    box-sizing: border-box;
-}
-
 .item-coat    { background: #2c3a4b; grid-column: 1; grid-row: 1; }
 .item-tops    { background: #e04f3e; grid-column: 1; grid-row: 2; }
 .item-bottoms { background: #7d3c98; grid-column: 1; grid-row: 3; }
 
-/* ★ここがポイント：2〜3行目の枠の「真ん中」に、1行分の高さで配置する */
 .item-shoes {
     background: #7f8c8d;
     grid-column: 2;
     grid-row: 2 / 4;
-    height: 50%;         /* 2行分の半分 ＝ 左のカード1枚分と同じ高さ */
-    align-self: center;  /* 2段目と3段目のちょうど中央に配置 */
+    height: 50%;
+    align-self: center;
 }
 
 .suggest-tryon-img {
@@ -667,7 +726,6 @@
     display: block;
 }
 
-/* 上部下段のアクション行（左：保存をする / 右：お気に入りに追加） */
 .suggest-top-actions {
     display: flex;
     justify-content: space-between;
@@ -689,6 +747,21 @@
 
 .btn-suggest-save:hover {
     opacity: 0.88;
+}
+
+.btn-suggest-save:disabled {
+    background: #a8a29e;
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+#saveCoordBtn:disabled,
+#saveCoordBtn.is-saved {
+    background-color: #e5e7eb;
+    border-color: #d1d5db;
+    color: #6b7280;
+    cursor: not-allowed;
+    opacity: 0.9;
 }
 
 .suggest-fav-label {
@@ -714,7 +787,6 @@
     color: #f43f5e;
 }
 
-/* 下部エリア（文章入力欄） */
 .suggest-drawer-bottom {
     background: #f5f5f4;
     padding: 20px 28px 28px 28px;
@@ -755,6 +827,17 @@
     border-color: #3b82f6;
 }
 
+.suggest-textarea.is-error {
+    border-color: #ef4444;
+}
+
+.suggest-error-message {
+    margin: 0;
+    color: #ef4444;
+    font-size: 12px;
+    font-weight: 500;
+}
+
 .suggest-submit-row {
     display: flex;
     justify-content: flex-end;
@@ -776,122 +859,272 @@
     opacity: 0.9;
 }
 
-@media (max-height: 800px) {
-    .content-body {
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    .ai-section {
-        height: 720px;
-        min-width: 720px;
-    }
+.ai-coord-collage {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: #27313d;
+    border-radius: 8px;
+    padding: 10px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 8px;
+    overflow: hidden;
 }
 
-/* 「保存をする」ボタンが無効状態のとき */
-.btn-suggest-save:disabled {
-    background: #a8a29e;
-    cursor: not-allowed;
-    opacity: 0.65;
+.ai-coord-collage-item {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
 }
 
-/* テキストエリアがエラー状態のとき */
-.suggest-textarea.is-error {
-    border-color: #ef4444;
+.ai-coord-collage-item img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
-/* エラーメッセージのスタイル */
-.suggest-error-message {
-    margin: 0;
-    color: #ef4444;
-    font-size: 12px;
-    font-weight: 500;
+.ai-coord-five-grid {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: #dfd7c9;
+    border-radius: 8px;
+    padding: 14px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    overflow: hidden;
+}
+
+.ai-coord-slot {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.ai-coord-slot img {
+    max-width: 92%;
+    max-height: 92%;
+    object-fit: contain;
+    display: block;
+}
+
+/* 画像の配置指定（画像と同じレイアウト） */
+.slot-tops {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.slot-outer {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.slot-bottoms {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.slot-accessory {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.slot-shoes {
+    grid-column: 1;
+    grid-row: 3;
+}
+
+.ai-coord-loading {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    background: #1c1917;
+    border-radius: 8px;
+    display: block;
+}
+
+.coord-media-img.is-loading {
+    background: #1c1917;
+}
+
+/* 横スクロールカード自体を横長にして縦長を防ぐ */
+#otherCoordsCarousel .mini-coord-card {
+    flex: 0 0 auto;
+    width: 190px;
+    height: 118px;
+    border-radius: 10px;
+    background: #efece6;
+    padding: 6px;
+    box-sizing: border-box;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+}
+
+/* カード内の5枠グリッド（縦長にならないよう横広比率に調整） */
+.mini-coord-five-grid {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+    overflow: hidden;
+}
+
+.mini-coord-slot {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.mini-coord-slot img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* ボードと同じ5枠の配置 */
+.mini-coord-slot.slot-tops {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.mini-coord-slot.slot-outer {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.mini-coord-slot.slot-bottoms {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+}
+
+.mini-coord-slot.slot-accessory {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.mini-coord-slot.slot-shoes {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+/* 選択中のミニカードをはっきり強調する */
+#otherCoordsCarousel .mini-coord-card.is-active {
+    border: 2.5px solid #27313d;
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(39, 49, 61, 0.18);
+    transform: translateY(-2px);
 }
 
 /* ==============================================================
-   右側ボックス：AIのアドバイスコメント ＆ このコーデのポイント
+   文章で提案ドロワー：5枠ボードを左枠いっぱいに広げる
    ============================================================== */
-.ai-pane-right {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    overflow-y: auto;
-}
-
-.advice-top-section {
-    display: flex;
-    flex-direction: column;
-}
-
-.advice-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.bulb-icon {
-    font-size: 16px;
-    line-height: 1;
-}
-
-.advice-comment-text {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.7;
-    color: #44403c;
-}
-
-/* 中央の区切り線 */
-.advice-divider {
-    border: none;
-    border-top: 1px solid #e7e5e4;
-    margin: 18px 0;
-    width: 100%;
-}
-
-/* 下部：このコーデのポイント */
-.advice-points-section {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.points-subtitle {
-    margin: 0;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #1c1917;
-}
-
-.advice-points-list {
-    list-style: none;
-    margin: 0;
+.suggest-coord-box {
     padding: 0;
+    background: #dfd7c9;
+}
+
+#suggestCoordItems {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    background-color: #fafaf9;
+}
+
+#suggestCoordItems > .ai-coord-five-grid {
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    gap: 10px;
+    border-radius: 14px;
+    box-sizing: border-box;
+    background-color: #fafaf9;
+}
+
+#suggestCoordItems .ai-coord-slot img {
+    max-width: 92%;
+    max-height: 92%;
+    object-fit: contain;
+}
+
+.suggest-item-card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-}
-
-.advice-point-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: #44403c;
-    line-height: 1.4;
-}
-
-/* 丸いチェックマークバッジ */
-.check-badge {
-    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #e7e5e4;
-    color: #57534e;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #ffffff;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 76px;
+}
+
+.suggest-item-img {
+    width: 100%;
+    max-width: 72px;
+    height: 54px;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
+    background: #fafaf9;
+}
+
+.suggest-item-label {
     font-size: 11px;
-    font-weight: 700;
-    flex-shrink: 0;
+    line-height: 1.25;
+    color: #374151;
+    text-align: center;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 文章で提案ドロワー：右側コメント表示 */
+#suggestTryOnBox {
+    display: flex;
+    align-items: flex-start;
+    padding: 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: #fafaf9;
+}
+
+.suggest-ai-comment {
+    font-size: 13px;
+    line-height: 1.65;
+    color: #1f2937;
+    white-space: pre-wrap;
+    word-break: break-word;
+    width: 100%;
 }

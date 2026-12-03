@@ -26,6 +26,58 @@ window.addEventListener('pageshow', async (event) => {
 
 
 /* ==========================================
+ * 詳細モーダル（追加・編集）の初期化関数
+ * ========================================== */
+function resetItemDetailForm() {
+    const detailModal = document.querySelector('.item-detail-modal-overlay');
+    if (!detailModal) return;
+
+    const previewImage = document.getElementById('previewImage');
+    const modalTitle = document.getElementById('modalTitle');
+    const categorySelect = document.getElementById('categorySelect');
+    const categoryInput = document.getElementById('categoryInput');
+    const targetCategoryName = document.getElementById('targetCategoryName');
+    const selectedColorName = document.getElementById('selectedColorName');
+    const customColorInput = document.getElementById('customColorInput');
+    const favoriteBtn = document.getElementById('favoriteBtn');
+    const heartSvg = favoriteBtn ? favoriteBtn.querySelector('svg') : null;
+
+    if (previewImage) previewImage.src = '';
+    if (modalTitle) modalTitle.textContent = 'アイテムを追加';
+
+    detailModal.querySelectorAll('input[type="text"]').forEach(input => {
+        input.value = '';
+    });
+
+    if (categorySelect) {
+        categorySelect.selectedIndex = 0;
+        if (targetCategoryName) {
+            targetCategoryName.textContent = categorySelect.value || 'トップス';
+        }
+    }
+    if (categoryInput) categoryInput.value = '';
+
+    if (selectedColorName) selectedColorName.textContent = 'ホワイト';
+    if (customColorInput) customColorInput.value = '';
+    document.querySelectorAll('#colorPalette .color-dot').forEach(dot => {
+        dot.style.border = dot.getAttribute('data-color') === 'ホワイト' ? '2px solid #1c1917' : 'none';
+    });
+
+    document.querySelectorAll('#seasonPicker .season-btn').forEach(btn => {
+        btn.classList.remove('is-active');
+    });
+
+    if (favoriteBtn) favoriteBtn.classList.remove('is-active');
+    if (heartSvg) {
+        heartSvg.setAttribute('fill', 'none');
+        heartSvg.setAttribute('stroke', '#ccc');
+    }
+}
+
+window.resetItemDetailForm = resetItemDetailForm;
+
+
+/* ==========================================
  * 2. ページ読み込み時の共通初期化処理
  * ========================================== */
 document.addEventListener('DOMContentLoaded', async () => {
@@ -108,7 +160,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     /* ------------------------------------------
      * C. 選択モード・長押し・右クリックの共通管理
-     * （※ 一括削除のDB・Storage削除処理は closet.js 側へ移動）
      * ------------------------------------------ */
     let isSelectMode = false;
     let pressTimer = null;
@@ -128,7 +179,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // スマホ用：長押し検知 (touchstart)
     document.addEventListener('touchstart', (e) => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
         if (!card) return;
@@ -144,7 +194,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 600);
     }, { passive: true });
 
-    // PC用：右クリック検知 (contextmenu)
     document.addEventListener('contextmenu', (e) => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
         if (!card) {
@@ -163,7 +212,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showContextMenu(e.clientX, e.clientY);
     });
 
-    // クリック時の挙動（選択モード中はチェック切替、通常時は各種オープン）
     document.addEventListener('click', (e) => {
         const card = e.target.closest('.coord-card, .drawer-grid .item-card, .item-card');
 
@@ -206,14 +254,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }, true);
 
-    // キャンセルボタン（選択モードを完全に終了する）
     if (batchCancelBtn) {
         batchCancelBtn.addEventListener('click', () => {
             exitSelectMode();
         });
     }
 
-    // 選択モード関連の補助関数（他ファイルからも呼べるように window にも公開）
     function enterSelectMode() {
         isSelectMode = true;
         document.body.classList.add('is-select-mode');
@@ -256,26 +302,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         targetCard = null;
     }
 
-// カスタムメニュー内の「編集」「削除」ボタン
     if (customContextMenu) {
         const editBtn = customContextMenu.querySelector('.edit-btn');
         const deleteBtn = customContextMenu.querySelector('.delete-btn');
 
         if (deleteBtn) {
-            deleteBtn.addEventListener('click', () => {
-                if (!targetCard) {
-                    hideContextMenu();
-                    return;
-                }
-
-                // コーデカードの場合は outfit.js 側の削除関数があれば呼ぶ
-                if (targetCard.classList.contains('coord-card') && typeof window.deleteCoordCard === 'function') {
-                    window.deleteCoordCard(targetCard);
-                } else {
-                    targetCard.remove();
-                }
-
+            deleteBtn.addEventListener('click', async () => {
+                const cardToDelete = targetCard;
                 hideContextMenu();
+
+                if (!cardToDelete) return;
+
+                if (cardToDelete.classList.contains('coord-card') && typeof window.deleteCoordCard === 'function') {
+                    await window.deleteCoordCard(cardToDelete);
+                } else if (cardToDelete.classList.contains('item-card') && typeof window.deleteClothingItemCard === 'function') {
+                    await window.deleteClothingItemCard(cardToDelete);
+                } else {
+                    cardToDelete.remove();
+                }
             });
         }
         if (editBtn) {
@@ -311,6 +355,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 else if (targetCard.classList.contains('item-card')) {
                     const itemModal = document.querySelector('.item-detail-modal-overlay');
                     if (itemModal) {
+                        resetItemDetailForm();
                         const itemImg = targetCard.querySelector('.image-wrapper img, img')?.src;
                         const previewImage = itemModal.querySelector('#previewImage');
                         if (previewImage && itemImg) {
@@ -326,7 +371,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 hideContextMenu();
             });
-            
         }
     }
 
@@ -438,7 +482,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 let selectedClothingFile = null;
 
-// ファイル選択（アルバム）用のインプット自動生成と処理
 let hiddenInput = document.getElementById('hiddenImageInput');
 if (!hiddenInput) {
     hiddenInput = document.createElement('input');
@@ -464,6 +507,8 @@ async function handleClothingImage(file) {
         return;
     }
 
+    resetItemDetailForm();
+
     const previewImage = document.getElementById('previewImage');
     const bgOverlay = document.getElementById('bgRemovingOverlay');
     const detailModal = document.querySelector('.item-detail-modal-overlay');
@@ -471,7 +516,6 @@ async function handleClothingImage(file) {
     const modalTitle = document.getElementById('modalTitle');
     const addBtn = document.getElementById('addToClosetBtn');
 
-    // 一旦元の画像を表示してモーダルを開く
     selectedClothingFile = file;
     if (previewImage) {
         previewImage.src = URL.createObjectURL(file);
@@ -482,7 +526,6 @@ async function handleClothingImage(file) {
     if (modalTitle) modalTitle.textContent = 'アイテムを追加';
     if (detailModal) detailModal.classList.add('is-active');
 
-    // 背景透過処理を実行
     if (typeof window.removeClothingBackground === 'function') {
         if (bgOverlay) bgOverlay.style.display = 'flex';
         if (addBtn) addBtn.disabled = true;
@@ -507,12 +550,10 @@ async function handleClothingImage(file) {
     }
 }
 
-// アルバムから画像を選択
 hiddenInput.addEventListener('change', (e) => {
     handleClothingImage(e.target.files[0]);
 });
 
-// カメラから画像を選択
 const cameraInput = document.getElementById('cameraFileInput');
 if (cameraInput) {
     cameraInput.addEventListener('change', (e) => {
@@ -636,16 +677,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 /* ==========================================
- * 10. クローゼット追加ボタン・詳細モーダル管理
+ * 10. クローゼット追加・編集保存ボタン管理
  * ========================================== */
 const addToClosetBtn = document.getElementById('addToClosetBtn');
 const detailModal = document.querySelector('.item-detail-modal-overlay');
 
 if (addToClosetBtn && detailModal) {
     addToClosetBtn.addEventListener('click', async () => {
+        const currentEditingId = typeof window.getEditingClothingItemId === 'function'
+            ? window.getEditingClothingItemId()
+            : null;
 
-        if (!selectedClothingFile) {
-            alert('服の画像を選択してください。');
+        // 新規追加時は画像ファイルが必須、編集時は既存画像のままでも保存可能
+        if (!currentEditingId && !selectedClothingFile) {
             return;
         }
 
@@ -654,14 +698,69 @@ if (addToClosetBtn && detailModal) {
         let uploadedPath = null;
 
         try {
-            // ログインユーザーを取得
-            const { data: userData, error: userError } =
-                await supabaseClient.auth.getUser();
+            if (currentEditingId && typeof window.saveEditedClothingItem === 'function') {
+                await window.saveEditedClothingItem(selectedClothingFile);
+            } else {
+                const { data: userData, error: userError } =
+                    await supabaseClient.auth.getUser();
 
-            if (userError || !userData.user) {
-                throw new Error('ログイン情報を取得できません。');
+                if (userError || !userData.user) {
+                    throw new Error('ログイン情報を取得できません。');
+                }
+
+                const user = userData.user;
+
+                const fileExt = selectedClothingFile.name.split('.').pop().toLowerCase();
+                const filePath = `${user.id}/${crypto.randomUUID()}.${fileExt}`;
+
+                const { error: uploadError } = await supabaseClient
+                    .storage
+                    .from('clothing-images')
+                    .upload(filePath, selectedClothingFile, {
+                        contentType: selectedClothingFile.type
+                    });
+
+                if (uploadError) throw uploadError;
+
+                uploadedPath = filePath;
+
+                const textInputs = detailModal.querySelectorAll('input[type="text"]');
+                const itemName = textInputs[0]?.value.trim() || '';
+                const brand = textInputs[1]?.value.trim() || '';
+
+                const categorySelect = document.getElementById('categorySelect');
+                const categoryInput = document.getElementById('categoryInput');
+                const category =
+                    categoryInput?.value.trim() ||
+                    categorySelect?.value || '';
+
+                const color =
+                    document.getElementById('selectedColorName')?.textContent || '';
+
+                const seasons = Array.from(
+                    document.querySelectorAll('#seasonPicker .season-btn.is-active')
+                ).map(btn => btn.textContent.trim());
+
+                const isFavorite =
+                    document.getElementById('favoriteBtn')?.classList.contains('is-active') || false;
+
+                const { error: insertError } = await supabaseClient
+                    .from('clothing_items')
+                    .insert({
+                        user_id: user.id,
+                        image_path: filePath,
+                        item_name: itemName,
+                        brand: brand,
+                        category: category,
+                        color: color,
+                        seasons: seasons,
+                        is_favorite: isFavorite
+                    });
+
+                if (insertError) throw insertError;
             }
 
+<<<<<<< HEAD
             const user = userData.user;
 
             // 画像の保存先を作成
@@ -725,6 +824,8 @@ if (addToClosetBtn && detailModal) {
             alert('服をクローゼットに追加しました！');
             
             // クローゼットの表示を自動更新
+=======
+>>>>>>> 0b7989c8eec60d250ce5b3589394b92404755d6b
             if (typeof window.loadClothingItems === 'function') {
                 try {
                     await window.loadClothingItems();
@@ -734,24 +835,24 @@ if (addToClosetBtn && detailModal) {
             }
 
             selectedClothingFile = null;
-            hiddenInput.value = '';
+            if (hiddenInput) hiddenInput.value = '';
 
             const cameraInput = document.getElementById('cameraFileInput');
             if (cameraInput) cameraInput.value = '';
 
             detailModal.classList.remove('is-active');
+            if (typeof window.resetItemDetailForm === 'function') {
+                window.resetItemDetailForm();
+            }
 
         } catch (error) {
-            console.error('服の保存エラー:', error);
+            console.error('服の保存・更新エラー:', error);
 
-            // DB保存に失敗した場合はアップロード済み画像を削除
             if (uploadedPath) {
                 await supabaseClient.storage
                     .from('clothing-images')
                     .remove([uploadedPath]);
             }
-
-            alert('服の保存に失敗しました。\n' + error.message);
 
         } finally {
             addToClosetBtn.disabled = false;
@@ -821,13 +922,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // AI生成画像を選択したとき
     document.addEventListener('click', (e) => {
         if (e.target.classList.contains('selectable-ai-img')) {
             const selectedUrl = e.target.getAttribute('data-img-url');
             if (aiModalOverlay) aiModalOverlay.classList.remove('is-active');
             resetAiModal();
 
+            resetItemDetailForm();
             if (previewImage) previewImage.src = selectedUrl;
             const modalTitle = document.getElementById('modalTitle');
             if (modalTitle) modalTitle.textContent = "アイテムを追加";
@@ -842,22 +943,12 @@ document.addEventListener('DOMContentLoaded', () => {
  * ========================================== */
 document.addEventListener('DOMContentLoaded', () => {
     const detailModal = document.querySelector('.item-detail-modal-overlay');
-    const previewImage = document.getElementById('previewImage');
-    const modalTitle = document.getElementById('modalTitle');
-
-    function resetDetailModal() {
-        if (previewImage) previewImage.src = '';
-        if (modalTitle) modalTitle.textContent = "アイテムを追加";
-        if (detailModal) {
-            detailModal.querySelectorAll('input[type="text"]').forEach(input => input.value = '');
-        }
-    }
-
     const cancelBtn = document.getElementById('modalCancelBtn');
+
     if (cancelBtn && detailModal) {
         cancelBtn.addEventListener('click', () => {
             detailModal.classList.remove('is-active');
-            resetDetailModal();
+            resetItemDetailForm();
         });
     }
 });

@@ -1,109 +1,10 @@
-// document.addEventListener('DOMContentLoaded', () => {
-
-//     /* ==========================================
-//      * 1. ホイール操作を横スクロールに変換
-//      * ========================================== */
-//     const closetGrids = document.querySelectorAll('.closet-grid');
-//     if (closetGrids.length > 0) {
-//         closetGrids.forEach(grid => {
-//             grid.addEventListener('wheel', (e) => {
-//                 if (e.deltaY !== 0) {
-//                     e.preventDefault();
-//                     grid.scrollLeft += e.deltaY;
-//                 }
-//             }, { passive: false });
-//         });
-//     }
-
-
-//     /* ==========================================
-//      * 2. お気に入りボタンの切り替え処理
-//      * ========================================== */
-//     const favoriteButtons = document.querySelectorAll('.favorite-btn');
-//     if (favoriteButtons.length > 0) {
-//         favoriteButtons.forEach(button => {
-//             button.addEventListener('click', (e) => {
-//                 e.stopPropagation();
-//                 const card = button.closest('.item-card');
-//                 if (!card) return;
-
-//                 const isFavorite = card.getAttribute('data-favorite') === 'true';
-
-//                 if (isFavorite) {
-//                     card.setAttribute('data-favorite', 'false');
-//                     card.classList.remove('favorited');
-//                 } else {
-//                     card.setAttribute('data-favorite', 'true');
-//                     card.classList.add('favorited');
-//                 }
-//             });
-//         });
-//     }
-
-
-//     /* ==========================================
-//      * 3 & 4. フィルター処理（共通関数で1行ずつにする！）
-//      * ========================================== */
-//     // メインフィルター（初期値：すべて）
-//     initCategoryFilter('closetFilter', '#closetGrid .item-card', 'all');
-
-//     // お気に入りフィルター（初期値：お気に入り）
-//     initCategoryFilter('favoritesFilter', '#favoritesGrid .item-card', 'favorite');
-
-//     // 👇 これから作る「コーデ編集ドロアー」のフィルターも、ここへ1行追加するだけでOK！
-//     // initCategoryFilter('drawerCategoryFilter', '#drawerGrid .item-card', 'all');
-
-
-//     /* ==========================================
-//      * 5. 詳細モーダルの開閉処理
-//      * ========================================== */
-//     const detailModal = document.querySelector('.item-detail-modal-overlay');
-//     const previewImage = document.getElementById('previewImage');
-//     const cancelBtn = document.getElementById('modalCancelBtn');
-
-//     document.addEventListener('click', (e) => {
-//         if (e.target.closest('.favorite-btn')) {
-//             return; 
-//         }
-
-//         const itemCard = e.target.closest('.item-card');
-//         if (itemCard) {
-//             const cardImg = itemCard.querySelector('.image-wrapper img');
-            
-//             if (cardImg && previewImage) {
-//                 previewImage.src = cardImg.src;
-//             }
-
-//             const category = itemCard.getAttribute('data-category');
-//             console.log('👕 選択されたカテゴリ:', category);
-
-//             if (detailModal) {
-//                 detailModal.classList.add('is-active');
-//             }
-//         }
-//     });
-
-//     if (cancelBtn && detailModal) {
-//         cancelBtn.addEventListener('click', () => {
-//             detailModal.classList.remove('is-active');
-//         });
-//     }
-
-//     if (detailModal) {
-//         detailModal.addEventListener('click', (e) => {
-//             if (e.target === detailModal) {
-//                 detailModal.classList.remove('is-active');
-//             }
-//         });
-//     }
-
-// });
-
-
 document.addEventListener('DOMContentLoaded', () => {
 
-    // 保存されている服のデータ
+    // 保存されている服のデータと、現在編集中のアイテムID
     let clothingItems = [];
+    let editingItemId = null;
+    window.getEditingClothingItemId = () => editingItemId;
+    window.setEditingClothingItemId = (id) => { editingItemId = id; };
 
     /* ==========================================
      * 1. ホイール操作を横スクロールに変換
@@ -124,15 +25,36 @@ document.addEventListener('DOMContentLoaded', () => {
      * 2. カテゴリーをフィルター用の値に変換
      * ========================================== */
     function convertCategory(category) {
-        if (category === 'トップス' || category === 'tops') {
-            return 'tops';
-        }
-
-        if (category === 'ボトムス' || category === 'bottoms') {
-            return 'bottoms';
-        }
-
+        const val = (category || '').trim().toLowerCase();
+        if (val === 'トップス' || val === 'tops' || val === 'top') return 'tops';
+        if (val === 'ボトムス' || val === 'ボトムズ' || val === 'bottoms' || val === 'bottom') return 'bottoms';
+        if (val === 'アウター' || val === 'outer' || val === 'outerwear' || val === 'coat') return 'outer';
+        if (val === 'アクセサリー' || val === 'アクセ' || val === 'accessory' || val === 'accessories') return 'accessory';
+        if (val === 'シューズ' || val === 'shoes' || val === 'shoe' || val === '靴') return 'shoes';
         return category;
+    }
+
+
+    /* ==========================================
+     * 2-2. フィルター後の表示件数を更新
+     * ========================================== */
+    function updateFilteredCounts() {
+        const filterConfigs = [
+            { selectId: 'closetFilter', gridId: 'closetGrid' },
+            { selectId: 'favoritesFilter', gridId: 'favoritesGrid' }
+        ];
+
+        filterConfigs.forEach(({ selectId, gridId }) => {
+            const grid = document.getElementById(gridId);
+            if (!grid) return;
+
+            const section = grid.closest('.closet-section');
+            const countEl = section?.querySelector('.item-count');
+            if (!countEl) return;
+
+            const visibleCards = grid.querySelectorAll('.item-card:not(.hidden)');
+            countEl.textContent = `${visibleCards.length} items`;
+        });
     }
 
 
@@ -198,7 +120,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!closetGrid || !favoritesGrid) return;
 
-        // 仮のカードを削除
         closetGrid.innerHTML = '';
         favoritesGrid.innerHTML = '';
 
@@ -207,30 +128,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = createClothingCard(item);
             closetGrid.appendChild(card);
 
-            // お気に入りの場合は下の一覧にも表示
             if (item.is_favorite) {
                 const favoriteCard = createClothingCard(item);
                 favoritesGrid.appendChild(favoriteCard);
             }
         });
 
-        // 服の件数を更新
-        const closetCount = closetGrid
-            .closest('.closet-section')
-            ?.querySelector('.item-count');
-
-        const favoritesCount = favoritesGrid
-            .closest('.closet-section')
-            ?.querySelector('.item-count');
-
-        if (closetCount) {
-            closetCount.textContent = `${clothingItems.length} items`;
-        }
-
-        if (favoritesCount) {
-            favoritesCount.textContent =
-                `${clothingItems.filter(item => item.is_favorite).length} items`;
-        }
+        document.getElementById('closetFilter')?.dispatchEvent(new Event('change'));
+        document.getElementById('favoritesFilter')?.dispatchEvent(new Event('change'));
+        updateFilteredCounts();
     }
 
 
@@ -238,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * 5. Supabaseから服を取得
      * ========================================== */
     async function loadClothingItems() {
-    
+
         try {
 
             const { data: userData, error: userError } =
@@ -258,7 +164,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (error) throw error;
 
-            // 非公開画像のURLを取得
             clothingItems = await Promise.all(
                 data.map(async (item) => {
 
@@ -281,15 +186,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             renderClothingItems();
 
-            console.log('服の取得に成功しました！', clothingItems);
-
         } catch (error) {
-
-            // console.error('服の取得エラー:', error);
-            // alert('服の読み込みに失敗しました。\n' + error.message);
-
+            console.error('服の取得エラー:', error);
         }
-    }window.loadClothingItems = loadClothingItems;
+    }
+    window.loadClothingItems = loadClothingItems;
 
 
     /* ==========================================
@@ -324,13 +225,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             item.is_favorite = newFavorite;
 
-            // 両方の一覧を更新
             renderClothingItems();
 
         } catch (error) {
 
             console.error('お気に入り更新エラー:', error);
-            alert('お気に入りの更新に失敗しました。');
 
         }
     });
@@ -340,113 +239,225 @@ document.addEventListener('DOMContentLoaded', () => {
      * 7. フィルター処理
      * ========================================== */
     initCategoryFilter('closetFilter', '#closetGrid .item-card', 'all');
-
     initCategoryFilter('favoritesFilter', '#favoritesGrid .item-card', 'favorite');
+
+    document.getElementById('closetFilter')?.addEventListener('change', updateFilteredCounts);
+    document.getElementById('favoritesFilter')?.addEventListener('change', updateFilteredCounts);
 
 
     /* ==========================================
-     * 8. 詳細モーダルの開閉処理
+     * 8. 詳細モーダルを開く（編集モード）＆閉じる処理
      * ========================================== */
     const detailModal = document.querySelector('.item-detail-modal-overlay');
     const previewImage = document.getElementById('previewImage');
+    const modalTitle = document.getElementById('modalTitle');
     const cancelBtn = document.getElementById('modalCancelBtn');
 
-    document.addEventListener('click', (e) => {
+    function openEditModalForItem(item) {
+        if (!detailModal || !item) return;
 
-        if (e.target.closest('.favorite-btn')) {
-            return;
+        if (typeof window.resetItemDetailForm === 'function') {
+            window.resetItemDetailForm();
         }
 
-        const itemCard = e.target.closest('.item-card');
+        editingItemId = item.id;
 
-        if (itemCard) {
+        if (modalTitle) {
+            modalTitle.textContent = 'アイテムを編集';
+        }
 
-            // クリックした服のデータを取得
-            const item = clothingItems.find(
-                clothing => clothing.id === itemCard.dataset.itemId
-            );
+        if (previewImage) {
+            previewImage.src = item.imageUrl || '';
+        }
 
-            if (!item) return;
+        const textInputs = detailModal.querySelectorAll('input[type="text"]');
+        if (textInputs[0]) {
+            textInputs[0].value = item.item_name || '';
+        }
+        if (textInputs[1]) {
+            textInputs[1].value = item.brand || '';
+        }
 
-            // 画像を表示
-            if (previewImage) {
-                previewImage.src = item.imageUrl;
-            }
+        const categorySelect = document.getElementById('categorySelect');
+        const categoryInput = document.getElementById('categoryInput');
+        const targetCategoryName = document.getElementById('targetCategoryName');
 
-            // アイテム名・ブランド
-            const textInputs = detailModal.querySelectorAll('input[type="text"]');
-
-            if (textInputs[0]) {
-                textInputs[0].value = item.item_name || '';
-            }
-
-            if (textInputs[1]) {
-                textInputs[1].value = item.brand || '';
-            }
-
-            // カテゴリー
-            const categorySelect = document.getElementById('categorySelect');
-            const categoryInput = document.getElementById('categoryInput');
-
+        if (categorySelect && categoryInput) {
             const categoryOptions = Array.from(categorySelect.options)
                 .map(option => option.value);
 
             if (categoryOptions.includes(item.category)) {
                 categorySelect.value = item.category;
                 categoryInput.value = '';
+                if (targetCategoryName) targetCategoryName.textContent = item.category;
             } else {
+                categorySelect.value = '';
                 categoryInput.value = item.category || '';
+                if (targetCategoryName) targetCategoryName.textContent = item.category || 'トップス';
             }
+        }
 
-            // カラー
-            const selectedColorName = document.getElementById('selectedColorName');
+        const selectedColorName = document.getElementById('selectedColorName');
+        const customColorInput = document.getElementById('customColorInput');
+        if (selectedColorName) {
+            selectedColorName.textContent = item.color || 'ホワイト';
+        }
+        if (customColorInput) {
+            customColorInput.value = '';
+        }
+        document.querySelectorAll('#colorPalette .color-dot').forEach(dot => {
+            const isMatch = dot.getAttribute('data-color') === item.color;
+            dot.style.border = isMatch ? '2px solid #1c1917' : 'none';
+        });
 
-            if (selectedColorName) {
-                selectedColorName.textContent = item.color || '';
+        document.querySelectorAll('#seasonPicker .season-btn').forEach(btn => {
+            btn.classList.toggle(
+                'is-active',
+                (item.seasons || []).includes(btn.dataset.season)
+            );
+        });
+
+        const favoriteBtn = document.getElementById('favoriteBtn');
+        const heartSvg = favoriteBtn ? favoriteBtn.querySelector('svg') : null;
+        if (favoriteBtn) {
+            favoriteBtn.classList.toggle('is-active', Boolean(item.is_favorite));
+        }
+        if (heartSvg) {
+            if (item.is_favorite) {
+                heartSvg.setAttribute('fill', '#e74c3c');
+                heartSvg.setAttribute('stroke', '#e74c3c');
+            } else {
+                heartSvg.setAttribute('fill', 'none');
+                heartSvg.setAttribute('stroke', '#ccc');
             }
+        }
 
-            // 季節
-            document.querySelectorAll('#seasonPicker .season-btn').forEach(btn => {
-                btn.classList.toggle(
-                    'is-active',
-                    (item.seasons || []).includes(btn.dataset.season)
-                );
-    });
-
-    // お気に入り
-    const favoriteBtn = document.getElementById('favoriteBtn');
-
-    if (favoriteBtn) {
-        favoriteBtn.classList.toggle('is-active', item.is_favorite);
-    }
-
-    // モーダルを開く
-    if (detailModal) {
         detailModal.classList.add('is-active');
     }
-}
+
+    window.openEditClothingItemModal = function (itemId) {
+        const item = clothingItems.find(clothing => String(clothing.id) === String(itemId));
+        if (item) {
+            openEditModalForItem(item);
+        }
+    };
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('.favorite-btn')) {
+            return;
+        }
+
+        const itemCard = e.target.closest('.item-card');
+        if (!itemCard) return;
+
+        const item = clothingItems.find(
+            clothing => String(clothing.id) === String(itemCard.dataset.itemId)
+        );
+        if (!item) return;
+
+        openEditModalForItem(item);
     });
 
-    if (cancelBtn && detailModal) {
-        cancelBtn.addEventListener('click', () => {
+    function closeDetailModal() {
+        if (detailModal) {
             detailModal.classList.remove('is-active');
-        });
+        }
+        editingItemId = null;
+        if (typeof window.resetItemDetailForm === 'function') {
+            window.resetItemDetailForm();
+        }
+    }
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', closeDetailModal);
     }
 
     if (detailModal) {
         detailModal.addEventListener('click', (e) => {
             if (e.target === detailModal) {
-                detailModal.classList.remove('is-active');
+                closeDetailModal();
             }
         });
     }
 
 
     /* ==========================================
+     * 8-2. 編集中のアイテムをSupabaseに保存
+     * ========================================== */
+    window.saveEditedClothingItem = async function (newFile) {
+        if (!editingItemId || !detailModal) return false;
+
+        const targetItem = clothingItems.find(
+            clothing => String(clothing.id) === String(editingItemId)
+        );
+        if (!targetItem) return false;
+
+        const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+        if (userError || !userData.user) {
+            throw new Error('ログイン情報を取得できません。');
+        }
+
+        let imagePath = targetItem.image_path;
+
+        if (newFile) {
+            const fileExt = newFile.name.split('.').pop().toLowerCase();
+            const newPath = `${userData.user.id}/${crypto.randomUUID()}.${fileExt}`;
+
+            const { error: uploadError } = await supabaseClient
+                .storage
+                .from('clothing-images')
+                .upload(newPath, newFile, {
+                    contentType: newFile.type
+                });
+
+            if (uploadError) throw uploadError;
+            imagePath = newPath;
+        }
+
+        const textInputs = detailModal.querySelectorAll('input[type="text"]');
+        const itemName = textInputs[0]?.value.trim() || '';
+        const brand = textInputs[1]?.value.trim() || '';
+
+        const categorySelect = document.getElementById('categorySelect');
+        const categoryInput = document.getElementById('categoryInput');
+        const category =
+            categoryInput?.value.trim() ||
+            categorySelect?.value || '';
+
+        const color =
+            document.getElementById('selectedColorName')?.textContent || '';
+
+        const seasons = Array.from(
+            document.querySelectorAll('#seasonPicker .season-btn.is-active')
+        ).map(btn => btn.textContent.trim());
+
+        const isFavorite =
+            document.getElementById('favoriteBtn')?.classList.contains('is-active') || false;
+
+        const { error: updateError } = await supabaseClient
+            .from('clothing_items')
+            .update({
+                image_path: imagePath,
+                item_name: itemName,
+                brand: brand,
+                category: category,
+                color: color,
+                seasons: seasons,
+                is_favorite: isFavorite
+            })
+            .eq('id', editingItemId);
+
+        if (updateError) throw updateError;
+
+        editingItemId = null;
+        return true;
+    };
+
+
+    /* ==========================================
      * 9. 初回読み込み
      * ========================================== */
     loadClothingItems();
-    // common.jsから一覧を再読み込みできるようにする
     window.loadClothingItems = loadClothingItems;
 
 });
@@ -461,16 +472,12 @@ document.addEventListener('DOMContentLoaded', () => {
             );
 
             if (selectedCards.length === 0) {
-                alert('削除するアイテムが選択されていません');
                 return;
             }
-
-            if (!confirm('選択した服を削除しますか？')) return;
 
             batchDeleteBtn.disabled = true;
 
             try {
-                // 重複したIDを除外
                 const items = [
                     ...new Map(
                         selectedCards.map(card => [
@@ -483,7 +490,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ids = items.map(item => item[0]);
                 const imagePaths = items.map(item => item[1]);
 
-                // データベースから削除
                 const { error: deleteError } = await supabaseClient
                     .from('clothing_items')
                     .delete()
@@ -491,7 +497,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (deleteError) throw deleteError;
 
-                // Storageから画像を削除
                 const validPaths = imagePaths.filter(path => path);
 
                 if (validPaths.length > 0) {
@@ -502,16 +507,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (storageError) {
                         console.error('画像削除エラー:', storageError);
-                        alert('服のデータは削除しましたが、画像の削除に失敗しました。');
                     }
                 }
 
-                // 一覧を再読み込み
                 if (typeof window.loadClothingItems === 'function') {
                     await window.loadClothingItems();
                 }
 
-                // 選択モード解除・選択状態のクリア（共通ボタンがあればクリック、なければクラス解除）
                 const batchCancelBtn = document.getElementById('batchCancelBtn');
                 if (batchCancelBtn) {
                     batchCancelBtn.click();
@@ -522,11 +524,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                 }
 
-                alert('選択した服を削除しました！');
-
             } catch (error) {
                 console.error('服の削除エラー:', error);
-                alert('削除に失敗しました。\n' + error.message);
 
             } finally {
                 batchDeleteBtn.disabled = false;
@@ -534,3 +533,44 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+window.deleteClothingItemCard = async function (card) {
+    if (!card) return;
+
+    const itemId = card.dataset.itemId || card.getAttribute('data-id');
+    const imagePath = card.dataset.imagePath;
+
+    if (!itemId) {
+        card.remove();
+        return;
+    }
+
+    try {
+        const { error: deleteError } = await supabaseClient
+            .from('clothing_items')
+            .delete()
+            .eq('id', itemId);
+
+        if (deleteError) throw deleteError;
+
+        if (imagePath) {
+            const { error: storageError } = await supabaseClient
+                .storage
+                .from('clothing-images')
+                .remove([imagePath]);
+
+            if (storageError) {
+                console.error('画像削除エラー:', storageError);
+            }
+        }
+
+        if (typeof window.loadClothingItems === 'function') {
+            await window.loadClothingItems();
+        } else {
+            card.remove();
+        }
+
+    } catch (error) {
+        console.error('服の削除エラー:', error);
+    }
+};
