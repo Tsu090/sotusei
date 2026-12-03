@@ -760,7 +760,6 @@ if (addToClosetBtn && detailModal) {
                 if (insertError) throw insertError;
             }
 
-<<<<<<< HEAD
             const user = userData.user;
 
             // 画像の保存先を作成
@@ -824,8 +823,6 @@ if (addToClosetBtn && detailModal) {
             alert('服をクローゼットに追加しました！');
             
             // クローゼットの表示を自動更新
-=======
->>>>>>> 0b7989c8eec60d250ce5b3589394b92404755d6b
             if (typeof window.loadClothingItems === 'function') {
                 try {
                     await window.loadClothingItems();
