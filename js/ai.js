@@ -84,10 +84,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeLocationModal);
-    if (locationModal) {
-        locationModal.addEventListener('click', (e) => {
-            if (e.target === locationModal) closeLocationModal();
-        });
+    if (locationModal && typeof window.setupOverlayBackdropClose === 'function') {
+        window.setupOverlayBackdropClose(locationModal, closeLocationModal);
     }
 
     if (modalSubmitBtn && modalCityInput) {

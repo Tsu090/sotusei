@@ -118,12 +118,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (coordModal) {
-        coordModal.addEventListener('click', (e) => {
-            if (e.target === coordModal) {
-                coordModal.classList.remove('is-active');
-                resetCoordBoard();
-            }
+    if (coordModal && typeof window.setupOverlayBackdropClose === 'function') {
+        window.setupOverlayBackdropClose(coordModal, () => {
+            coordModal.classList.remove('is-active');
+            resetCoordBoard();
         });
     }
 
@@ -145,12 +143,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (coordDrawer) {
-        coordDrawer.addEventListener('click', (e) => {
-            if (e.target === coordDrawer) {
-                coordDrawer.classList.remove('is-open');
-                resetCoordBoard();
-            }
+    if (coordDrawer && typeof window.setupOverlayBackdropClose === 'function') {
+        window.setupOverlayBackdropClose(coordDrawer, () => {
+            coordDrawer.classList.remove('is-open');
+            resetCoordBoard();
         });
     }
 

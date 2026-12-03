@@ -238,6 +238,17 @@ function scoreOutfitCombination(items, temp, seasonInfo, situation = 'casual') {
         else if (temp >= 23 && seasonInfo.label === '夏') score += 4;
     }
 
+    const hasOuter = validItems.some(
+        item => (item.normCategory || normalizeRecommendCategory(item.category)) === 'outer'
+    );
+    if (hasOuter && temp !== null) {
+        if (temp >= 23) score -= 25;
+        else if (temp >= 20) score -= 12;
+    }
+    if (hasOuter && seasonInfo.label === '夏') {
+        score -= 15;
+    }
+
     score += scoreSituationFit(validItems, situation);
 
     return score;
@@ -423,7 +434,10 @@ function pickOutfitWithExclusions(closetItems, temp, seasonInfo, usedItemIds = n
 
     const topCandidates = topsList.length > 0 ? topsList.slice(0, 6) : [null];
     const bottomCandidates = bottomsList.length > 0 ? bottomsList.slice(0, 6) : [null];
-    const outerCandidates = outerList.length > 0 ? outerList.slice(0, 4) : [null];
+    const isWarm = (temp !== null && temp >= 20) || seasonInfo.label === '夏';
+    const outerCandidates = isWarm
+        ? [null]
+        : (outerList.length > 0 ? [...outerList.slice(0, 4), null] : [null]);
     const accessoryCandidates = accessoryList.length > 0 ? accessoryList.slice(0, 4) : [null];
     const shoesCandidates = shoesList.length > 0 ? shoesList.slice(0, 4) : [null];
 
@@ -537,8 +551,7 @@ async function buildRecommendedCoords(temp, code, count = 7, situation = 'casual
 
 async function suggestCoordByTextWithGemini(userPrompt, options = {}) {
     const {
-        apiKey = '',
-        model = 'gemini-2.5-flash',
+        model = 'gemini-3.5-flash-lite',
         temp = null,
         weatherCode = 0,
         situation = 'casual'
@@ -548,8 +561,8 @@ async function suggestCoordByTextWithGemini(userPrompt, options = {}) {
     const seasonInfo = getCurrentSeason();
 
     try {
-        if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY') {
-            throw new Error('Gemini APIキーが設定されていません。');
+        if (typeof supabaseClient === 'undefined' || !supabaseClient?.functions) {
+            throw new Error('Supabase Functions クライアントが利用できません。');
         }
 
         const compactItems = closetItems.map((item) => ({
@@ -560,37 +573,20 @@ async function suggestCoordByTextWithGemini(userPrompt, options = {}) {
             seasons: Array.isArray(item.seasons) ? item.seasons : []
         }));
 
-        const promptText = [
-            'あなたはファッションコーディネーターです。',
-            'ユーザーの要望と現在の天気・気温を踏まえ、手持ちクローゼット一覧の中から最適な5枠（tops, outer, bottoms, accessory, shoes）のコーディネートを1つ選んでください。',
-            '各枠には必ずクローゼット一覧に存在する id を選ぶか、該当する服がない場合は null を指定してください。',
-            '返答は必ず次のJSON形式のみで出力してください（Markdownの ```json などは不要）:',
-            '{"slots":{"tops":null,"outer":null,"bottoms":null,"accessory":null,"shoes":null},"comment":"提案理由の短いコメント"}',
-            `ユーザーの要望: ${userPrompt}`,
-            `現在の天気情報: ${JSON.stringify({ temp, code: weatherCode })}`,
-            `手持ちクローゼット一覧: ${JSON.stringify(compactItems)}`
-        ].join('\n');
-
-        const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(apiKey);
-
-        const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{ parts: [{ text: promptText }] }],
-                generationConfig: { responseMimeType: 'application/json' }
-            })
+        const { data: parsed, error } = await supabaseClient.functions.invoke('suggest-coord', {
+            body: {
+                userPrompt,
+                temp,
+                weatherCode,
+                situation,
+                closetItems: compactItems,
+                model
+            }
         });
 
-        if (!response.ok) {
-            const errText = await response.text();
-            throw new Error(`Gemini APIエラー (${response.status}): ${errText}`);
+        if (error) {
+            throw new Error(`Edge Function 呼び出しエラー: ${error.message || error}`);
         }
-
-        const data = await response.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cleanedText = rawText.replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
-        const parsed = JSON.parse(cleanedText);
 
         const itemMap = new Map(closetItems.map((item) => [String(item.id), item]));
         const resolveSlot = (idVal) => (idVal ? itemMap.get(String(idVal)) || null : null);
@@ -647,8 +643,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const coordItems = document.getElementById('suggestCoordItems');
     const tryOnBox = document.getElementById('suggestTryOnBox');
 
-    // 【テスト用】あとでSupabase Edge Functions等に移すまではGitに上げないよう注意
-    const GEMINI_API_KEY = '';
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
     let currentSuggestedSlots = null;
@@ -749,11 +743,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (overlay) {
-        overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) {
-                overlay.classList.remove('is-active');
-            }
+    if (overlay && typeof window.setupOverlayBackdropClose === 'function') {
+        window.setupOverlayBackdropClose(overlay, () => {
+            overlay.classList.remove('is-active');
         });
     }
 
@@ -791,7 +783,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 const result = await suggestCoordByTextWithGemini(text, {
-                    apiKey: GEMINI_API_KEY,
                     model: GEMINI_MODEL,
                     temp: currentWeatherState?.temp ?? null,
                     weatherCode: currentWeatherState?.code ?? 0,

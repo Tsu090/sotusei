@@ -267,7 +267,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (previewImage) {
-            previewImage.src = item.imageUrl || '';
+            if (item.imageUrl) {
+                previewImage.src = item.imageUrl;
+            } else {
+                previewImage.removeAttribute('src');
+            }
         }
 
         const textInputs = detailModal.querySelectorAll('input[type="text"]');
@@ -372,12 +376,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cancelBtn.addEventListener('click', closeDetailModal);
     }
 
-    if (detailModal) {
-        detailModal.addEventListener('click', (e) => {
-            if (e.target === detailModal) {
-                closeDetailModal();
-            }
-        });
+    if (detailModal && typeof window.setupOverlayBackdropClose === 'function') {
+        window.setupOverlayBackdropClose(detailModal, closeDetailModal);
     }
 
 
