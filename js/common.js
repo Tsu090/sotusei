@@ -719,8 +719,11 @@ if (addToClosetBtn && detailModal) {
 
             if (insertError) throw insertError;
 
-            alert('服をクローゼットに追加しました！');
+            // クローゼットの数字を更新
+            await loadClosetStats();
 
+            alert('服をクローゼットに追加しました！');
+            
             // クローゼットの表示を自動更新
             if (typeof window.loadClothingItems === 'function') {
                 try {
@@ -948,10 +951,58 @@ async function updateAuthUI() {
 
         await loadUserProfile();
         await loadUserAvatar();
+        await loadClosetStats();
     } else {
         if (loggedInView) loggedInView.style.display = "none";
         if (guestView) guestView.style.display = "block";
         logoutBtns.forEach(btn => btn.style.display = "none");
+    }
+}
+
+/* ==========================================
+ * 15. クローゼットの登録数・お気に入り数を取得
+ * ========================================== */
+async function loadClosetStats() {
+
+    const itemCountElement = document.getElementById('closetItemCount');
+    const favoriteCountElement = document.getElementById('closetFavoriteCount');
+
+    // 統計表示がないページでは処理しない
+    if (!itemCountElement || !favoriteCountElement) return;
+
+    try {
+        // ログインユーザーを取得
+        const { data: userData, error: userError } =
+            await supabaseClient.auth.getUser();
+
+        if (userError || !userData.user) {
+            throw userError || new Error('ユーザー情報を取得できません。');
+        }
+
+        const user = userData.user;
+
+        // クローゼットのデータを取得
+        const { data, error } = await supabaseClient
+            .from('clothing_items')
+            .select('is_favorite')
+            .eq('user_id', user.id);
+
+        if (error) throw error;
+
+        // 登録数
+        const itemCount = data.length;
+
+        // お気に入り数
+        const favoriteCount = data.filter(
+            item => item.is_favorite === true
+        ).length;
+
+        // 画面に反映
+        itemCountElement.textContent = itemCount;
+        favoriteCountElement.textContent = favoriteCount;
+
+    } catch (error) {
+        console.error('クローゼット集計エラー:', error);
     }
 }
 
