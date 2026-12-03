@@ -784,11 +784,69 @@ if (addToClosetBtn && detailModal) {
 
                 if (insertError) throw insertError;
             }
+            const user = userData.user;
 
+            // 画像の保存先を作成
+            const fileExt = selectedClothingFile.name.split('.').pop().toLowerCase();
+            const filePath = `${user.id}/${crypto.randomUUID()}.${fileExt}`;
+
+            // Storageに画像をアップロード
+            const { error: uploadError } = await supabaseClient
+                .storage
+                .from('clothing-images')
+                .upload(filePath, selectedClothingFile, {
+                    contentType: selectedClothingFile.type
+                });
+
+            if (uploadError) throw uploadError;
+
+            uploadedPath = filePath;
+
+            // 服の情報を取得
+            const textInputs = detailModal.querySelectorAll('input[type="text"]');
+
+            const itemName = textInputs[0]?.value.trim() || '';
+            const brand = textInputs[1]?.value.trim() || '';
+
+            const categorySelect = document.getElementById('categorySelect');
+            const categoryInput = document.getElementById('categoryInput');
+
+            const category =
+                categoryInput?.value.trim() ||
+                categorySelect?.value || '';
+
+            const color =
+                document.getElementById('selectedColorName')?.textContent || '';
+
+            const seasons = Array.from(
+                document.querySelectorAll('#seasonPicker .season-btn.is-active')
+            ).map(btn => btn.textContent.trim());
+
+            const isFavorite =
+                document.getElementById('favoriteBtn')?.classList.contains('is-active') || false;
+
+            // データベースに保存
+            const { error: insertError } = await supabaseClient
+                .from('clothing_items')
+                .insert({
+                    user_id: user.id,
+                    image_path: filePath,
+                    item_name: itemName,
+                    brand: brand,
+                    category: category,
+                    color: color,
+                    seasons: seasons,
+                    is_favorite: isFavorite
+                });
+
+            if (insertError) throw insertError;
+
+            // クローゼットの数字を更新
             await loadClosetStats();
 
             alert('服をクローゼットに追加しました！');
-
+            
+            // クローゼットの表示を自動更新
             if (typeof window.loadClothingItems === 'function') {
                 try {
                     await window.loadClothingItems();
