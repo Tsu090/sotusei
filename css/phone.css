@@ -528,7 +528,7 @@
 
     .outfit-section .section-header {
         margin-bottom: 2px !important;
-        gap: 2px 8px !important;
+        gap: 0px 8px !important;
         flex-shrink: 0;
     }
 
