@@ -719,7 +719,7 @@
 
     window.removeClothingBackground = async function (file) {
         const start = performance.now();
-        const inputBlob = await resizeImageForBgRemoval(file, 800);
+        const inputBlob = await resizeImageForBgRemoval(file, 512);
         const blob = await removeBackground(inputBlob);
         console.log(`背景透過時間: ${((performance.now() - start) / 1000).toFixed(2)}秒`, {
             originalKB: Math.round(file.size / 1024),
