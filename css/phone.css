@@ -532,6 +532,16 @@
         flex-shrink: 0;
     }
 
+    .outfit-section .section-header h1 {
+        font-size: 1.2rem;
+        margin-bottom: 2px;
+    }
+
+    .outfit-section .section-header h3 {
+        font-size: 0.75rem;
+        margin-bottom: 4px;
+    }
+
     .outfit-section .section-header-action {
         display: flex !important;
         flex-wrap: wrap !important;
@@ -570,28 +580,29 @@
 
     .outfit-grid {
         grid-row: auto !important;
-        flex: 0 0 auto !important;
+        flex: 1 1 auto !important;
         min-height: 0;
         height: auto !important;
-        /* 2段の行高：画面幅の約48%（縦長比率） */
-        grid-template-rows: repeat(2, 48vw) !important;
+        grid-template-rows: repeat(2, minmax(0, 42vw)) !important;
         grid-auto-flow: column;
-        /* 列幅：画面幅の約36%（2列＋右に3列目が少し見えるサイズ） */
         grid-auto-columns: 36vw !important;
-        row-gap: 14px !important;
-        column-gap: 14px !important;
+        row-gap: 10px !important;
+        column-gap: 12px !important;
         overflow-x: auto !important;
-        overflow-y: hidden !important;
+        overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
-        padding: 4px 4px 8px 4px;
+        align-content: start;
+        padding: 2px 4px 8px 4px;
     }
 
     .outfit-grid .coord-card {
         width: 36vw !important;
-        height: 48vw !important;
+        height: 42vw !important;
         min-width: 0;
         min-height: 0;
         aspect-ratio: auto !important;
+        padding-top: 4px;
+        box-sizing: border-box;
     }
 
     /* スマホ時：ボードは動かさず、下部ドロアーだけ上に重なる */

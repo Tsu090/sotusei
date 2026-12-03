@@ -825,81 +825,30 @@ if (addToClosetBtn && detailModal) {
 
 
 /* ==========================================
- * 11. AI自動追加モーダル機能
+ * 11. AI自動追加モーダル機能（未実装・押下無効化）
  * ========================================== */
 document.addEventListener('DOMContentLoaded', () => {
     const aiTriggerBtn = document.getElementById('aiTriggerBtn');
     const aiModalOverlay = document.getElementById('aiModalOverlay');
-    const aiCloseBtn = document.getElementById('aiCloseBtn');
-    const generateBtn = document.getElementById('generateBtn');
-    const aiResultArea = document.getElementById('aiResultArea');
-    const aiPromptInput = document.getElementById('aiPromptInput');
-    const aiErrorMessage = document.getElementById('aiErrorMessage');
-    const previewImage = document.getElementById('previewImage');
 
-    function resetAiModal() {
-        if (aiPromptInput) aiPromptInput.value = '';
-        if (aiErrorMessage) aiErrorMessage.style.display = 'none';
-        if (aiResultArea) aiResultArea.style.display = 'none';
-        if (aiPromptInput) aiPromptInput.style.borderColor = '#ccc';
-        if (generateBtn) generateBtn.textContent = "画像を生成する";
+    if (aiModalOverlay) {
+        aiModalOverlay.classList.remove('is-active');
     }
 
-    if (aiTriggerBtn && aiModalOverlay) {
-        aiTriggerBtn.addEventListener('click', () => {
-            resetAiModal();
-            aiModalOverlay.classList.add('is-active');
-            if (aiPromptInput) aiPromptInput.focus();
-        });
-    }
+    if (aiTriggerBtn) {
+        aiTriggerBtn.disabled = true;
+        aiTriggerBtn.setAttribute('aria-disabled', 'true');
 
-    if (aiCloseBtn && aiModalOverlay) {
-        aiCloseBtn.addEventListener('click', () => {
-            aiModalOverlay.classList.remove('is-active');
-            resetAiModal();
-        });
-    }
-
-    if (generateBtn && aiResultArea) {
-        generateBtn.addEventListener('click', () => {
-            if (!aiPromptInput || aiPromptInput.value.trim() === "") {
-                if (aiErrorMessage) {
-                    aiErrorMessage.textContent = "⚠️ テキストボックスが空白です。生成したい服のキーワードを入力してください。";
-                    aiErrorMessage.style.display = 'block';
-                    aiPromptInput.style.borderColor = "#ef4444";
-                }
-                return;
+        aiTriggerBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (aiModalOverlay) {
+                aiModalOverlay.classList.remove('is-active');
             }
-
-            if (aiErrorMessage) {
-                aiErrorMessage.style.display = 'none';
-                aiPromptInput.style.borderColor = "#ccc";
-            }
-
-            generateBtn.textContent = "生成中...";
-
-            setTimeout(() => {
-                generateBtn.textContent = "画像を生成する";
-                aiResultArea.style.display = 'block';
-            }, 800);
+            alert('AI自動追加機能は現在準備中（未実装）です。');
         });
     }
-
-    document.addEventListener('click', (e) => {
-        if (e.target.classList.contains('selectable-ai-img')) {
-            const selectedUrl = e.target.getAttribute('data-img-url');
-            if (aiModalOverlay) aiModalOverlay.classList.remove('is-active');
-            resetAiModal();
-
-            resetItemDetailForm();
-            if (previewImage) previewImage.src = selectedUrl;
-            const modalTitle = document.getElementById('modalTitle');
-            if (modalTitle) modalTitle.textContent = "アイテムを追加";
-            if (detailModal) detailModal.classList.add('is-active');
-        }
-    });
 });
-
 
 /* ==========================================
  * 12. 詳細モーダルのリセット＆キャンセル処理
