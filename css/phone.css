@@ -516,37 +516,37 @@
         box-sizing: border-box;
     }
 
-    /* コーディネート一覧：下の余白を使ってカードを大きくする */
+/* コーディネート一覧：余白を詰めてカード内の靴までしっかり収める */
     .outfit-section {
         display: flex !important;
         flex-direction: column !important;
         width: 100%;
         height: 100% !important;
         min-height: 0;
-        gap: 4px !important;
+        gap: 2px !important;
     }
 
     .outfit-section .section-header {
-        margin-bottom: 2px !important;
-        gap: 0px 8px !important;
+        margin-bottom: 0 !important;
+        gap: 0 8px !important;
         flex-shrink: 0;
     }
 
     .outfit-section .section-header h1 {
-        font-size: 1.2rem;
-        margin-bottom: 2px;
+        font-size: 1.2rem !important;
+        margin-bottom: 0 !important;
     }
 
     .outfit-section .section-header h3 {
-        font-size: 0.75rem;
-        margin-bottom: 4px;
+        font-size: 0.75rem !important;
+        margin-bottom: 2px !important;
     }
 
     .outfit-section .section-header-action {
         display: flex !important;
         flex-wrap: wrap !important;
         align-items: center;
-        gap: 6px 10px !important;
+        gap: 4px 10px !important;
         margin-top: 2px;
         padding-top: 4px;
         flex-shrink: 0;
@@ -583,28 +583,52 @@
         flex: 1 1 auto !important;
         min-height: 0;
         height: auto !important;
-        grid-template-rows: repeat(2, minmax(0, 42vw)) !important;
+        /* 行高と隙間を詰めて、余白を減らしつつ縦幅を確保 */
+        grid-template-rows: repeat(2, 46vw) !important;
         grid-auto-flow: column;
-        grid-auto-columns: 36vw !important;
-        row-gap: 10px !important;
-        column-gap: 12px !important;
+        grid-auto-columns: 38vw !important;
+        row-gap: 8px !important;
+        column-gap: 10px !important;
         overflow-x: auto !important;
         overflow-y: auto !important;
         -webkit-overflow-scrolling: touch;
         align-content: start;
-        padding: 2px 4px 8px 4px;
+        padding: 2px 4px 6px 4px;
     }
 
     .outfit-grid .coord-card {
-        width: 36vw !important;
-        height: 42vw !important;
+        width: 38vw !important;
+        height: 46vw !important;
         min-width: 0;
         min-height: 0;
         aspect-ratio: auto !important;
-        padding-top: 4px;
-        box-sizing: border-box;
     }
 
+    /* カード内のプレビュー：3行の縦幅を均等に保ち、靴が見切れないようにする */
+    .outfit-grid .saved-coordinate-preview {
+        padding: 6px !important;
+        gap: 3px !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+        align-items: center;
+        justify-items: center;
+    }
+
+    .outfit-grid .saved-coordinate-preview img {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain !important;
+        transform: none !important;
+    }
+
+    /* 靴（shoes）は少し小さめにして上下に余裕を持たせる */
+    .outfit-grid .saved-coordinate-preview img[alt="shoes"] {
+        max-width: 85% !important;
+        max-height: 85% !important;
+        transform: none !important;
+    }
     /* スマホ時：ボードは動かさず、下部ドロアーだけ上に重なる */
     .coord-drawer-content {
         width: 94%;
