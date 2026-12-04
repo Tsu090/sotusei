@@ -164,6 +164,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     let isSelectMode = false;
     let pressTimer = null;
     let targetCard = null;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const LONG_PRESS_DELAY = 400;
+    const MOVE_THRESHOLD = 8;
+
+    function clearLongPressTimer() {
+        if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+        }
+    }
 
     const customContextMenu = document.getElementById('customContextMenu');
     const manualSelectBtn = document.getElementById('manualSelectBtn');
@@ -187,12 +198,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (isSelectMode) return;
 
         const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+
+        clearLongPressTimer();
         pressTimer = setTimeout(() => {
+            pressTimer = null;
             targetCard = card;
             card.classList.add('is-selected');
             showContextMenu(touch.clientX, touch.clientY);
-        }, 600);
+        }, LONG_PRESS_DELAY);
     }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+        if (!pressTimer || !e.touches || e.touches.length === 0) return;
+
+        const touch = e.touches[0];
+        const dx = Math.abs(touch.clientX - touchStartX);
+        const dy = Math.abs(touch.clientY - touchStartY);
+
+        if (dx > MOVE_THRESHOLD || dy > MOVE_THRESHOLD) {
+            clearLongPressTimer();
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchend', clearLongPressTimer, { passive: true });
+    document.addEventListener('touchcancel', clearLongPressTimer, { passive: true });
 
     document.addEventListener('touchend', () => {
         if (pressTimer) {
